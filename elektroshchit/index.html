@@ -973,7 +973,7 @@ function importProject(f){if(!f)return;f.text().then(t=>{let o;try{o=JSON.parse(
 const AIK={kitchen:'Кухня',living:'Гостиная',bedroom:'Спальня',child:'Детская',bath:'Ванная',wc:'WC',hall:'Прихожая',corridor:'Коридор',storage:'Кладовая',boiler:'Котельная',garage:'Гараж',stairs:'Лестница',room:'Комната',
  shop:'Торговый зал',stock:'Склад',office:'Кабинет',staff_kitchen:'Кухня персонала',changing:'Раздевалка',tech:'Техническая',workshop:'Цех / зал',backroom:'Zázemí / подсобка'};
 function aiPrompt(){const dl=Object.entries(DEV).map(([k,d])=>`- ${k}: ${d.cz}${d.kw?` (${d.kw} kW)`:''}`).join('\n');
- return `You are an electrical designer. I attach a floor plan (PDF/image) of a building in the Czech Republic. Read it and design the complete electrical installation per ČSN 33 2000 practice.
+ return `You are an electrical designer. I attach a floor plan (PDF/image) of a building in the Czech Republic (house, flat, shop, office or hall). Read it and design the complete electrical installation per ČSN 33 2000 practice.
 Reply with ONLY one JSON object (no text around it, no comments) in exactly this format:
 {"name":"project name","type":"home|shop|hall","height":2.7,
  "floors":[{"name":"1NP","rooms":[
@@ -991,6 +991,8 @@ Rules:
 - "type" of device only from this list (key: meaning):
 ${dl}
 - One entry per physical device (2 sockets = 2 entries). Put light switches by the door, sockets where furniture is drawn, kitchen appliances where the kitchen is drawn, bathroom fan in WC/bathroom, outdoor/garage as needed.
+- "type": home = house/flat; shop = shop, office, restaurant, retail unit in a mall; hall = warehouse, workshop, production hall.
+- Shops/offices/halls: emergency lights (nouz) along escape routes and at exits, EXIT signs (exitl) above every exit door, LED hall luminaires (hbay) in a grid over sales/stock/hall areas, air curtain (clona) above every entrance door from outside or from the mall, cash desk (kasa), sign (vyveska) at the shop front, VZT unit (vzt3) and air conditioning (klima) if drawn, CEE sockets in halls/workshops, TOTAL STOP button (tsbtn) at the main entrance, sockets in offices and staff rooms.
 - "board" = where the distribution board (rozvaděč) should be.
 - Several floors: one item in "floors" per floor, each with its own origin.`}
 async function aiCopy(){const t=aiPrompt();try{await navigator.clipboard.writeText(t);alertBox('Промпт скопирован');return}catch(e){}
