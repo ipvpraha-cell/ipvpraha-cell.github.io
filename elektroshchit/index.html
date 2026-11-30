@@ -349,7 +349,7 @@ function marCalc(p,pts,add){const H=p.H||2.7;const M=pts.filter(q=>DEV[q.t]&&DEV
   cabs.forEach(c=>{const L=Math.ceil(len0+(o.res??5));links.push({from:nm(a),to:nm(b),cab:c,len:L});add(MCAB[c],L)});return{vA,vB}};
  const pcOf=u=>{const D=DEV[u.t];if(!D.cfgc)return D.pc;const dv=(p.rooms[u.ri].dv||{})[u.key]||{};const ab=ABO[dv.ab]?dv.ab:'2x0.8s';let pw=PWO[dv.pw]?dv.pw:'3x0.75';if(pw==='none'&&ab!=='7x1s')pw='3x0.75';return pw==='none'?[ab]:[pw,ab]};
  const UN={};
- units.forEach(u=>{const D=Object.assign({},DEV[u.t],{pc:pcOf(u)});const pt=(u.from&&pults.find(o=>o.id===u.from))||near(u,pults);
+ units.forEach(u=>{const D=Object.assign({},DEV[u.t],{pc:pcOf(u)});const pt=u.from&&pults.find(o=>o.id===u.from);
   wago+=D.wago||0;if(D.tape)tape+=1;
   if(!pt){warn.push('Нет пульта для: '+nm(u));return}
   const dv=(p.rooms[u.ri].dv||{})[u.key]||{};const mode=RTM[dv.rt]?dv.rt:D.rt;const hor=hz(u,pt)+ff(u,pt);
@@ -415,8 +415,13 @@ function setCfg(i,t,k,v){const r=P().rooms[i];r.cfg=r.cfg||{};r.cfg[t]=Object.as
 function chg(i,t,d){const r=P().rooms[i];r.d=r.d||{};const j=r.d[t]||0;r.d[t]=j+d;if(r.d[t]<=0)delete r.d[t];
  // MaR: к новой установке/завесе сразу добавляется свой пульт и связывается с ней
  if(d>0&&DEV[t]&&DEV[t].role==='unit')linkPult(i,t+'_'+j);
+ if(d>0&&t==='pultM'){const p=P(),used=usedPults(p);const has=dv=>{if(!dv||!dv.from)return false;const[ri,k]=dv.from.split(':');const m=(k||'').match(/^pultM_(\d+)$/);const rr=p.rooms[+ri];return!!(rr&&m&&(rr.d.pultM||0)>+m[1])};let done=false;Object.entries(r.d).forEach(([u,c])=>{if(done||!DEV[u]||DEV[u].role!=='unit')return;for(let k=0;k<c;k++){if(!has((r.dv||{})[u+'_'+k])){r.dv=r.dv||{};r.dv[u+'_'+k]=Object.assign(r.dv[u+'_'+k]||{},{from:i+':pultM_'+j});r.dv['pultM_'+j]=Object.assign(r.dv['pultM_'+j]||{},{name:'пульт '+(ABBR[u]||'')});done=true;break}}})}
  render()}
-function linkPult(i,key){const r=P().rooms[i];const t=key.replace(/_\d+$/,'');r.d=r.d||{};r.dv=r.dv||{};r.pos=r.pos||{};const pj=r.d.pultM||0;r.d.pultM=pj+1;r.dv[key]=Object.assign(r.dv[key]||{},{from:i+':pultM_'+pj});r.dv['pultM_'+pj]={name:'пульт '+(ABBR[t]||'')};
+function usedPults(p){const u=new Set();p.rooms.forEach(r=>Object.values(r.dv||{}).forEach(o=>{if(o&&o.from&&/:pultM_\d+$/.test(o.from))u.add(o.from)}));return u}
+function linkPult(i,key,noNew){const p=P(),r=p.rooms[i];const t=key.replace(/_\d+$/,'');r.d=r.d||{};r.dv=r.dv||{};r.pos=r.pos||{};
+ const used=usedPults(p);const me=r.pos[key];const fr=[];for(let k=0;k<(r.d.pultM||0);k++)if(!used.has(i+':pultM_'+k)){const q=r.pos['pultM_'+k];fr.push([k,me&&q?Math.abs(me[0]-q[0])+Math.abs(me[1]-q[1]):k])}
+ if(fr.length){fr.sort((x,y)=>x[1]-y[1]);r.dv[key]=Object.assign(r.dv[key]||{},{from:i+':pultM_'+fr[0][0]});return}if(noNew)return;
+ const pj=r.d.pultM||0;r.d.pultM=pj+1;r.dv[key]=Object.assign(r.dv[key]||{},{from:i+':pultM_'+pj});r.dv['pultM_'+pj]={name:'пульт '+(ABBR[t]||'')};
  const up=r.pos[key];if(up)r.pos['pultM_'+pj]=[Math.min(Math.max(up[0],0),r.w),r.l]}
 function addPult(i,key){linkPult(i,key);render()}
 // перевод силовых VZT/завес в приборы MaR (для объектов MaR) + пульты
@@ -714,7 +719,7 @@ function devPanel(p,R){if(selD==='RD')return rdPanel(p,R);const q=R.pts.find(o=>
  else if(k==='mar'){if(D.role==='unit'){const pl=R.pts.filter(o=>o.t==='pultM');const U=(R.MAR.UN||{})[q.id];const dvq=(r.dv||{})[q.key]||{};const mode=U?U.mode:(RTM[dvq.rt]?dvq.rt:D.rt);
    h+=U?`<div style="margin-top:6px"><b>Кабель до пульта:</b> ${U.cabs.map(c=>`${esc(MCN[c.c]||MCAB[c.c])} — <b>${c.len} м</b>`).join(' · ')}</div>`:`<div class="warn">⚠ У этой установки нет пульта. <button class="b p" onclick="addPult(${q.ri},'${q.key}')">＋ Добавить пульт</button></div>`;
    h+=`<div class="row" style="margin-top:6px"><span class="mut">Прокладка</span>${Object.entries(RTM).map(([k2,v])=>`<button class="b${mode===k2?' p':''}" onclick="setDv(${q.ri},'${q.key}','rt','${k2}')">${v}</button>`).join('')}</div>`;
-   if(pl.length>1)h+=`<div class="row" style="margin-top:6px"><span class="mut">Подключена к пульту</span><select onchange="setDv(${q.ri},'${q.key}','from',this.value)">${pl.map(o=>`<option value="${o.id}" ${(U&&U.pt===o.id)?'selected':''}>${esc(devName(p,o))}</option>`).join('')}</select></div>`;
+   if(pl.length>1||(!U&&pl.length))h+=`<div class="row" style="margin-top:6px"><span class="mut">Подключена к пульту</span><select onchange="setDv(${q.ri},'${q.key}','from',this.value)"><option value="" ${!U?'selected':''}>— нет —</option>${pl.map(o=>`<option value="${o.id}" ${(U&&U.pt===o.id)?'selected':''}>${esc(devName(p,o))}</option>`).join('')}</select></div>`;
    h+=`<div class="mut">Пульт двигай по плану (режим «Приборы») — длина пересчитается.</div>`}
   if(D.cfgc){const dv=(r.dv||{})[q.key]||{};const ab=ABO[dv.ab]?dv.ab:'2x0.8s';let pw=PWO[dv.pw]?dv.pw:'3x0.75';if(pw==='none'&&ab!=='7x1s')pw='3x0.75';
    h+=`<div class="row" style="margin-top:6px"><span class="mut">Питание пульта 230 В</span><select onchange="setDv(${q.ri},'${q.key}','pw',this.value)">${Object.entries(PWO).filter(([k2])=>k2!=='none'||ab==='7x1s').map(([k2,v])=>`<option value="${k2}" ${pw===k2?'selected':''}>${v}</option>`).join('')}</select>
