@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Электрощит — расчёт</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--bd:#e2e0da;--ac:#1f6feb;--red:#d63c31;--org:#e07b00;--grn:#1d9e75;--vio:#7a4cc9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#212120;--tx:#ececea;--mut:#a3a29d;--bd:#3a3936;--ac:#5b9bff}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd)}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.top h1{font-size:17px;margin:0;flex:1;font-weight:600}
+nav{display:flex;overflow-x:auto}
+nav button{flex:1;border:0;background:none;padding:10px 6px;font-size:14px;color:var(--mut);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+main{padding:12px;max-width:900px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
+input[type=number]{width:72px}
+button.b{font:inherit;padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.x{border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;padding:4px 8px}
+.dev{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--bd)}
+.dev span{flex:1}
+.cnt{display:flex;align-items:center;gap:4px}
+.cnt button{width:32px;height:32px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font-size:18px}
+.mut{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500}
+td.r,th.r{text-align:right;white-space:nowrap}
+td input{width:70px;padding:4px}
+.tot{font-size:18px;font-weight:600;text-align:right;margin-top:8px}
+.warn{background:#fff4e0;color:#7a4a00;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:12px}
+@media (prefers-color-scheme:dark){.warn{background:#3a2c10;color:#f3c77a}}
+.board{border:3px solid var(--mut);border-radius:10px;padding:8px;background:var(--bg)}
+.rail{display:flex;flex-wrap:wrap;gap:3px;padding:6px 0;border-bottom:3px solid var(--bd);margin-bottom:6px}
+.mod{border-radius:4px;font-size:11px;text-align:center;padding:10px 2px;min-height:64px;display:flex;flex-direction:column;justify-content:center;border:1px solid rgba(0,0,0,.12);background:#fff;color:#222;cursor:pointer}
+.mod b{font-size:12px}
+svg text{font-family:inherit}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin-top:6px}
+.leg i{display:inline-block;width:14px;height:4px;vertical-align:middle;margin-right:4px}
+body.fs header{display:none}body.fs main{padding:0;max-width:none}body.fs #planCard{position:fixed;inset:0;z-index:50;margin:0;border-radius:0;display:flex;flex-direction:column;padding:6px;gap:0}body.fs #planCard .row{margin-bottom:4px!important;flex-wrap:nowrap;overflow-x:auto}body.fs #planCard .b{padding:6px 9px;font-size:13px;white-space:nowrap}body.fs #planCard svg{flex:1;height:auto!important;min-height:0}body.fs #v3d{flex:1;height:auto!important}body.fs .hideFs{display:none!important}body.fs .sheet.min .sheetIn>:not(.shHead){display:none!important}body.fs .sheet.min{padding:0 12px 8px}.grab{display:none}body.fs .sheet{overflow:visible!important;padding-top:16px}body.fs .sheet.min{padding-top:16px}body.fs .sheet .sheetIn{max-height:44vh;overflow:auto}body.fs .grab{display:flex;position:absolute;top:-13px;left:50%;transform:translateX(-50%);cursor:pointer;touch-action:none;padding:0 10px}.grab span{display:block;min-width:84px;height:22px;line-height:22px;border-radius:11px;background:#8f8d88;color:#fff;font-size:11px;text-align:center;letter-spacing:.5px;border:2px solid var(--card)}body.fs #roomCard,body.fs #devCard{position:fixed;left:0;right:0;bottom:0;overflow:visible!important;z-index:60;margin:0!important;border-radius:14px 14px 0 0}
+.brs{display:flex;gap:4px;overflow-x:auto;width:100%;padding:4px 0 2px}.brc{flex:none;border:2px solid transparent;border-radius:8px;padding:6px 8px;font:600 13px system-ui;cursor:pointer;opacity:.55}.brc.on{opacity:1;border-color:var(--tx);transform:scale(1.08)}
+.rtab{display:inline-flex;align-items:stretch}.rtab .b{border-top-right-radius:0;border-bottom-right-radius:0}.rx{border:1px solid var(--bd);border-left:0;background:var(--card);color:#d63c31;border-radius:0 8px 8px 0;padding:0 9px;font-size:14px;cursor:pointer}.rtab.on .rx{border-color:var(--ac)}
+#devCard{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0!important;border-radius:14px 14px 0 0;overflow:visible!important;padding-top:16px;box-shadow:0 -4px 16px rgba(0,0,0,.12)}#devCard .sheetIn{max-height:45vh;overflow:auto}#devCard .grab{display:flex;position:absolute;top:-13px;left:50%;transform:translateX(-50%);cursor:pointer;touch-action:none;padding:0 10px}#devCard.min .sheetIn>:not(.shHead){display:none!important}body.hasDev main{padding-bottom:50vh}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}main{max-width:none}.page{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><h1>⚡ Электрощит</h1>
+  <select id="projSel" class="noprint" title="Проект"></select>
+  <button class="b noprint" onclick="newProject()">＋</button>
+  <select class="noprint" id="langSel" onchange="setLang(this.value)" title="Язык / Jazyk"><option value="ru">RU</option><option value="cz">CZ</option></select>
+ </div>
+ <nav id="nav">
+  <button data-t="obj" class="on">Объект</button>
+  <button data-t="plan">План</button>
+  <button data-t="grp">Группы</button>
+  <button data-t="rd">Щит</button>
+  <button data-t="sm">Смета</button>
+  <button data-t="db">Цены</button>
+ </nav>
+</header>
+<main id="app"></main>
+
+<script>
+const I18N_CZ={"Контактор":"Stykač","Реле напряжения":"Napěťové relé","Индикация фаз":"Indikace fází","Импульсное реле":"Impulzní relé","Лестничный автомат":"Schodišťový automat","Реле времени":"Časové relé","Диммер":"Stmívač","Умный модуль":"Chytrý modul","Блок питания":"Napájecí zdroj","Звонковый трансформатор":"Zvonkový transformátor","Подсчётчик":"Podružný elektroměr","Рубильник":"Vypínač","Расцепитель":"Spoušť","для всех авто-линий":"pro všechny auto-okruhy","модуля":"moduly","модулей":"modulů","модуль":"modul","линии":"okruhy","линия":"okruh","этажа":"podlaží","помещения":"místnosti","шт.":"ks","трасса по выбранному способу (потолок / пол / вдоль стен) + подъёмы и спуски до каждого прибора по высоте + переходы между этажами + 10 % запаса. Высоты: розетка 0,3 м (кухня 1,1), выключатель 1,2, свет — потолок. Розетки до 8 точек на группу (кухня до 4), свет до 16. Цвет автомата: зелёный — рекомендован, дальше к жёлтому — сильнее нужного, красный — слабый для нагрузки": "trasa zvoleným způsobem (strop / podlaha / podél stěn) + svody ke každému přístroji podle výšky + přechody mezi patry + 10 % rezerva. Výšky: zásuvka 0,3 m (kuchyň 1,1), vypínač 1,2, světlo — strop. Zásuvky max. 8 vývodů na okruh (kuchyň 4), světla 16. Barva jističe: zelená — doporučený, směrem ke žluté — silnější než nutné, červená — slabý pro zátěž", "Один палец — вращать, два пальца или колёсико — приблизить, двойное нажатие — вернуть вид. Нажми на пол помещения — выберешь и сможешь тянуть. Нажми на этаж или помещение вверху, чтобы редактировать": "Jeden prst — otáčet, dva prsty nebo kolečko — přiblížit, dvojklik — výchozí pohled. Klepni na podlahu místnosti — vybereš ji a můžeš ji táhnout. Pro úpravy klepni nahoře na patro nebo místnost", "падение напряжения до конца линии: свет до 3 %, остальное до 5 % (зелёный — с запасом, жёлтый — на грани, красный — нужен кабель толще или линия короче). Метраж": "úbytek napětí na konci okruhu: světlo max. 3 %, ostatní max. 5 % (zelená — s rezervou, žlutá — na hraně, červená — silnější kabel nebo kratší okruh). Metráž", "Чёрный кружок со стрелкой — где кабель от щита входит в помещение, тяни его по стене. Дверь/окно тоже тяни по стене. Нажми на прибор — его настройки": "Černé kolečko se šipkou — vstup kabelu z rozvaděče do místnosti, táhni ho po stěně. Dveře/okno také táhni po stěně. Klepni na přístroj — jeho nastavení", "или другого оптовика. Программа сама найдёт колонки «название» и «цена» и подставит цены по артикулам (LTN-16B-1, CYKY-J 3x2,5 и т.д.)": "nebo jiného velkoobchodu. Program sám najde sloupce „název“ a „cena“ a doplní ceny podle kódů (LTN-16B-1, CYKY-J 3x2,5 atd.)", "Следит за напряжением и фазами; при скачке, провале или пропаже фазы размыкает контакт (обычно управляет контактором на весь дом)": "Hlídá napětí a fáze; při přepětí, podpětí nebo výpadku fáze rozepne kontakt (obvykle ovládá stykač celého domu)", "Силовые: сверху L и N с автомата линии, снизу — на бойлер. Катушка A1/A2 — от контакта HDO (из щита счётчика) или таймера": "Silové: nahoře L a N z jističe okruhu, dole — na bojler. Cívka A1/A2 — z kontaktu HDO (z elektroměrového rozvaděče) nebo časovače", "Нажми на модуль — покажет его жилы и подключение. Тяни модуль — меняешь порядок; неправильный порядок подсветится красным": "Klepni na modul — ukáže jeho vodiče a zapojení. Táhni modul — měníš pořadí; chybné pořadí se zvýrazní červeně", "Защита от утечки тока (удар током, пробой изоляции), отключает свои линии при 30 мА. Кнопка «T» — тест раз в полгода": "Ochrana proti unikajícímu proudu (úraz, porucha izolace), vypne své okruhy při 30 mA. Tlačítko „T“ — test jednou za půl roku", "Проверь масштаб: размер помещения на подложке должен совпасть с сеткой (клетка 0,5 м). Если нет — поправь «ширину»": "Zkontroluj měřítko: rozměr místnosti na podkladu musí sedět s mřížkou (čtverec 0,5 m). Pokud ne — oprav „šířku“", "Проекты сохраняются автоматически в твоём аккаунте Claude — откроются на телефоне и ноутбуке. Видишь их только ты": "Projekty se ukládají automaticky do tvého účtu Claude — otevřeš je v telefonu i notebooku. Vidíš je jen ty", "Ставится вплотную справа к ГВ (механически сцеплен). Катушка — через B6 и кабель JYTY-O 2×1 к кнопке TOTAL STOP": "Montuje se těsně vpravo k HV (mechanicky spojena). Cívka — přes B6 a kabel JYTY-O 2×1 k tlačítku TOTAL STOP", "Рубильник на весь объект. Сам ничего не защищает, только отключает. Должен быть не меньше автомата у счётчика": "Hlavní vypínač celého objektu. Nic nejistí, jen odpíná. Nesmí být menší než jistič před elektroměrem", "Сверху — фаза и N (от ГВ/УЗО и шины N), снизу — L и N прямо в кабель линии. N из него на общую шину не идёт": "Nahoře — fáze a N (z HV/chrániče a přípojnice N), dole — L a N přímo do kabelu okruhu. N z něj nejde na společnou přípojnici", "Здесь расставляешь помещения относительно друг друга (не обязательно). Тяни комнату, синие ручки — размер": "Zde rozmísťuješ místnosti vůči sobě (nepovinné). Táhni místnost, modré úchyty — rozměr", "линий этого УЗО — только на N этого УЗО. Перепутаешь с другим УЗО или общей шиной — будет выбивать": "okruhů tohoto chrániče — jen na N tohoto chrániče. Záměna s jiným chráničem nebo společnou přípojnicí — bude vypínat", "Проходных выключателей должно быть минимум 2 — на разных стенах. Между ними считается CYKY-O 3×1,5": "Schodišťové vypínače musí být min. 2 — na různých stěnách. Mezi nimi se počítá CYKY-O 3×1,5", "Тяни щит по плану. Точку, где кабель с улицы выходит из дома, тяни по стене (толстая чёрная линия)": "Táhni rozvaděč po plánu. Místo, kde přívodní kabel vstupuje do domu, táhni po stěně (tlustá černá čára)", "Провода к SPD как можно короче и без петель. Окошки: зелёное — исправно, красное — менять вставку": "Vodiče k SPD co nejkratší a bez smyček. Okénka: zelené — v pořádku, červené — vyměnit modul", "Подложка показана, но слишком большая для сохранения в браузере — после перезагрузки её не будет": "Podklad je zobrazen, ale je příliš velký pro uložení v prohlížeči — po obnovení stránky zmizí", "Включает мощную нагрузку по сигналу. Типично — бойлер или отопление по дешёвому тарифу HDO": "Spíná velkou zátěž podle signálu. Typicky bojler nebo topení v nízkém tarifu HDO", "Дистанционно отключает ГВ кнопкой TOTAL STOP у входа (обязательно для магазинов, хал)": "Dálkově vypne HV tlačítkem TOTAL STOP u vchodu (povinné pro obchody, haly)", "Сверху L с автомата света, кнопки — на вход катушки, снизу — на светильник, N с шины": "Nahoře L z jističe světel, tlačítka — na vstup cívky, dole — na svítidlo, N z přípojnice", "Дифавтомат на конкретную линию — нажми на её автомат и выбери «Сделать дифавтоматом»": "Chránič s jističem pro konkrétní okruh — klepni na jeho jistič a zvol „Udělat chránič s jističem“", "Ориентировочный расчёт. Проект и подключение — по ČSN 33 2000, ревизия обязательна": "Orientační výpočet. Projekt a zapojení — dle ČSN 33 2000, revize je povinná", "Свет с нескольких кнопок: каждое нажатие — вкл/выкл. Замена проходных выключателей": "Světlo z více tlačítek: každý stisk — zap/vyp. Náhrada schodišťových vypínačů", "УЗО и автомат в одном модуле на одну линию. При утечке отключит только свою линию": "Chránič a jistič v jednom modulu pro jeden okruh. Při úniku vypne jen svůj okruh", "Ограничитель перенапряжения (молния, коммутационные скачки), отводит импульс в PE": "Svodič přepětí (blesk, spínací přepětí), svádí impulz do PE", "Собирать при выключенном вводе. Перед включением — revize электриком с допуском": "Montovat při vypnutém přívodu. Před zapnutím — revize revizním technikem", "Свет включается кнопкой и сам гаснет через заданное время (лестница, коридор)": "Světlo se zapne tlačítkem a samo zhasne po nastaveném čase (schodiště, chodba)", "Цвета: коричневый / чёрный / серый — L1/L2/L3, синий — N, жёлто-зелёный — PE": "Barvy: hnědá / černá / šedá — L1/L2/L3, modrá — N, zelenožlutá — PE", "Защитные проводники: ввод, SPD, все линии, корпус щита (если металлический)": "Ochranné vodiče: přívod, SPD, všechny okruhy, skříň rozvaděče (je-li kovová)", "Сверху L1, L2, L3, N после ГВ. Выходной контакт — в цепь катушки контактора": "Nahoře L1, L2, L3, N za HV. Výstupní kontakt — do obvodu cívky stykače", "Нулевые проводники. При нескольких УЗО — отдельный N-клеммник на каждое УЗО": "Nulové vodiče. Při více chráničích — samostatná svorkovnice N pro každý chránič", "Нажми на пол помещения — выберешь его, потом тяни пальцем, чтобы сдвинуть": "Klepni na podlahu místnosti — vybereš ji, pak ji táhni prstem", "Своя защита от утечки: можно ставить и без УЗО, N — из самого дифавтомата": "Vlastní ochrana proti úniku: lze i bez chrániče, N — ze samotného přístroje", "Точку выхода кабеля из дома тяни на плане (толстая чёрная линия от RD)": "Místo vstupu kabelu do domu táhni na plánu (tlustá černá čára od RD)", "и N линии, PE на шину PE, ставится рядом с защищаемыми автоматами": "a N okruhu, PE na přípojnici PE, montuje se vedle chráněných jističů", "с автомата света, кнопки на вход, выход на светильники, N с шины": "z jističe světel, tlačítka na vstup, výstup na svítidla, N z přípojnice", "с автомата света, кнопки на вход, выход на светильник, N с шины": "z jističe světel, tlačítka na vstup, výstup na svítidlo, N z přípojnice", "линий — лучше не больше 6, иначе будет выбивать от суммы утечек": "okruhů — lépe max. 6, jinak bude vypínat od součtu svodových proudů", "Загрузи план этажа — помещения рисуешь поверх него по размеру": "Nahraj plán podlaží — místnosti kreslíš přes něj ve skutečné velikosti", "Питание L/N, контакт — в цепь нагрузки или катушки контактора": "Napájení L/N, kontakt — do obvodu zátěže nebo cívky stykače", "Дополнительная защита от перенапряжения для дорогой техники": "Doplňková ochrana proti přepětí pro drahé spotřebiče", "Фазы загружены неравномерно — передвинь автоматы в щите": "Fáze jsou zatížené nerovnoměrně — přesuň jističe v rozvaděči", "Отключение части дома (мансарда, гараж) одним движением": "Odpojení části domu (podkroví, garáž) jedním pohybem", "и N питания, выход — в линию, вход SW — от выключателя": "a N napájení, výstup — do okruhu, vstup SW — z vypínače", "снизу — на отдельный N-клеммник только для этих линий": "dole — na samostatnou svorkovnici N jen pro tyto okruhy", "Кабель от электрощита с счётчиком (ЭМ) до щита в доме": "Kabel z elektroměrového rozvaděče (RE) do rozvaděče v domě", "Цены примерные. Вкладка «Цены» — заменить на прайс K": "Ceny jsou orientační. Záložka „Ceny“ — nahraď ceníkem K", "Для магазина/халы нужен расцепитель TOTAL STOP на ГВ": "Pro obchod/halu je potřeba spoušť TOTAL STOP na HV", "и PE ввода в ГВ не идут — N на шину N, PE на шину PE": "a PE přívodu do HV nejdou — N na přípojnici N, PE na přípojnici PE", "раздел «jističe / chrániče». Цена из вкладки «Цены»": "sekce „jističe / chrániče“. Cena ze záložky „Ceny“", "ГВ должен стоять первым — через него идёт весь ввод": "HV musí být první — přes něj jde celý přívod", "Включение по расписанию: полив, вентиляция, бойлер": "Spínání podle rozvrhu: zavlažování, větrání, bojler", "Свободный автомат под будущую линию. Стоит под УЗО": "Volný jistič pro budoucí okruh. Je pod chráničem", "Скачивание недоступно — проект скопирован в буфер": "Stažení není dostupné — projekt zkopírován do schránky", "с автомата, N с шины N своего УЗО, PE на шину PE": "z jističe, N z přípojnice N svého chrániče, PE na přípojnici PE", "Подложки PDF в облако не идут (слишком большие)": "Podklady PDF se do cloudu neukládají (příliš velké)", "Отдельный учёт: гараж, квартира, тепловой насос": "Samostatné měření: garáž, byt, tepelné čerpadlo", "Вход L/N с автомата света, выход +24/– к лентам": "Vstup L/N z jističe světel, výstup +24/– k páskům", "Сервисная розетка в щите (роутер, инструмент)": "Servisní zásuvka v rozvaděči (router, nářadí)", "вместе со всеми приборами, дверьми и окнами?": "včetně všech přístrojů, dveří a oken?", "Сверху L1–L3, N; снизу — на защищаемую часть": "Nahoře L1–L3, N; dole — na chráněnou část", "Управление и замер мощности линии с телефона": "Ovládání a měření výkonu okruhu z telefonu", "Сверху L1–L3, снизу — на автоматы этой части": "Nahoře L1–L3, dole — na jističe této části", "Пустое место на рейке, закрывается заглушкой": "Volné místo na liště, zakryje se záslepkou", "ставится сразу после ГВ, до УЗО и автоматов": "se montuje hned za HV, před chrániče a jističe", "Три лампочки: видно, что все фазы на месте": "Tři kontrolky: je vidět, že jsou všechny fáze", "Вход L/N, выход 8/12 В на звонок и кнопку": "Vstup L/N, výstup 8/12 V na zvonek a tlačítko", "стоит до УЗО — линия без защиты от утечки": "je před chráničem — okruh bez ochrany proti úniku", "Цены без DPH, Kč. Можно поменять вручную": "Ceny bez DPH, Kč. Lze změnit ručně", "автомат перед счётчиком нужен не меньше": "jistič před elektroměrem nejméně", "шина PE. Сюда же SPD (16 мм²) и PE всех": "přípojnice PE. Sem také SPD (16 mm²) a PE všech", "Контактор 25A 2NO 230V (бойлер / HDO)": "Stykač 25A 2NO 230V (bojler / HDO)", "Плавная регулировка яркости с кнопок": "Plynulá regulace jasu tlačítky", "кабель и автомат — во вкладке «Щит»": "kabel a jistič — v záložce „Rozvaděč“", "Проекты сохраняются в этом браузере": "Projekty se ukládají v tomto prohlížeči", "Реле напряжения / контроль фаз 3ф": "Napěťové relé / hlídání fází 3f", "верх каждого УЗО. Низ каждого УЗО": "horní svorky každého chrániče. Spodek každého chrániče", "Однолинейная схема (упрощённая)": "Jednopólové schéma (zjednodušené)", "Нужна кнопка TOTAL STOP у входа": "Chybí tlačítko TOTAL STOP u vchodu", "защита от перенапряжения T1+T2": "přepěťová ochrana T1+T2", "Звонковый трансформатор 8/12 В": "Zvonkový transformátor 8/12 V", "Расчётная (с одновременностью)": "Výpočtový (se soudobostí)", "В 0,8. Это прикидка, не проект": "V 0,8. Je to odhad, ne projekt", "Питание LED-лент и слаботочки": "Napájení LED pásků a slaboproudu", "Перекрёстный выключатель (№7)": "Křížový přepínač (č. 7)", "Умный модуль (Shelly Pro 1PM)": "Chytrý modul (Shelly Pro 1PM)", "Первый слева на верхней рейке": "První vlevo na horní liště", "Рубильник 3P 40A (часть дома)": "Vypínač 3P 40A (část domu)", "Подложка плана (PDF или фото)": "Podklad plánu (PDF nebo foto)", "дальше всё пересчитается само": "pak se vše přepočítá samo", "позиций прайса, сопоставлено": "položek ceníku, spárováno", "Вдоль стен, середина (1,1 м)": "Podél stěn, uprostřed (1,1 m)", "Выключатель (механизм+рамка)": "Vypínač (strojek+rámeček)", "Одновременность: розетки 0,3": "Soudobost: zásuvky 0,3", "дифавтомат — вернуть обычный": "chránič s jističem — vrátit běžný jistič", "Кабельный лоток под потолком": "Kabelový žlab pod stropem", "Расцепитель TOTAL STOP к ГВ": "Spoušť TOTAL STOP k HV", "Падение напряжения на вводе": "Úbytek napětí na přívodu", "Звонковый трансформатор DIN": "Zvonkový transformátor DIN", "и выбрать позицию из прайса": "a vybrat položku z ceníku", "ГВ — главный выключатель 3P": "HV — hlavní vypínač 3P", "Светильник LED (зал/склад)": "Svítidlo LED (hala/sklad)", "Не удалось прочитать прайс": "Ceník se nepodařilo načíst", "кабеля — на N-клеммник УЗО": "kabelu — na svorkovnici N chrániče", "на шину PE проводом 16 мм²": "na přípojnici PE vodičem 16 mm²", "Коробка KU 68 (под прибор)": "Krabice KU 68 (přístrojová)", "Розетка на отдельной линии": "Zásuvka na samostatném okruhu", "Проходной выключатель (№6)": "Schodišťový přepínač (č. 6)", "ввод с улицы: укажи длину": "přívod zvenku: zadej délku", "Шина (гребёнка) 3P 12 мод": "Propojovací lišta 3P 12 mod", "Ввод с улицы (от ЭМ-щита)": "Přívod zvenku (z elektroměrového RE)", "Не удалось сохранить файл": "Soubor se nepodařilo uložit", "Индикатор фаз 3×230 В DIN": "Indikace fází 3×230 V DIN", "Шина (гребёнка) 1P 12 мод": "Propojovací lišta 1P 12 mod", "Дифавтомат 1P+N B16 30mA": "Chránič s jističem 1P+N B16 30mA", "Перекрёстный выключатель": "Křížový přepínač", "и N прямо в кабель линии": "a N přímo do kabelu okruhu", "сильнее рекомендованного": "silnější než doporučený", "Розетка (механизм+рамка)": "Zásuvka (strojek+rámeček)", "Кондиционер / VRV 400 В": "Klimatizace / VRV 400 V", "Щит RD в этом помещении": "Rozvaděč RD v této místnosti", "Вдоль стен под потолком": "Podél stěn pod stropem", "Питание дверного звонка": "Napájení domovního zvonku", "Коробка KO 8 (распред.)": "Krabice KO 8 (rozbočovací)", "розетки и приборы 230 В": "zásuvky a spotřebiče 230 V", "Не удалось загрузить 3D": "3D se nepodařilo načíst", "Автомат перед счётчиком": "Jistič před elektroměrem", "не сохранилось в облако": "neuloženo do cloudu", "Индикация фаз (3 лампы)": "Indikace fází (3 kontrolky)", "Блок питания 24 В 60 Вт": "Napájecí zdroj 24 V 60 W", "Воздушная завеса 400 В": "Vzduchová clona 400 V", "Самая нагруженная фаза": "Nejvíce zatížená fáze", "только в этом браузере": "jen v tomto prohlížeči", "рекомендован CYKY-J 5×": "doporučen CYKY-J 5×", "Доп. свет (своя линия)": "Přídavné světlo (samostatný okruh)", "Розетка 400 В CEE 16A": "Zásuvka 400 V CEE 16A", "Проходной выключатель": "Schodišťový přepínač", "после ГВ и N с шины N": "za HV a N z přípojnice N", "Реле времени / таймер": "Časové relé / spínací hodiny", "Тяни приборы и щит RD": "Táhni přístroje a rozvaděč RD", "Розетка 400 В CEE 32A": "Zásuvka 400 V CEE 32A", "Варочная панель 400 В": "Varná deska 400 V", "Стены: полупрозрачные": "Stěny: poloprůhledné", "толще нужного (хватит": "silnější než nutné (stačí", "для всех авто-линий «": "pro všechny auto-okruhy „", "Скачать файл проекта": "Stáhnout soubor projektu", "Светильник (потолок)": "Svítidlo (strop)", "Не удалось загрузить": "Nepodařilo se nahrát", "Аварийный светильник": "Nouzové svítidlo", "Сбросить к примерным": "Vrátit orientační ceny", "Вентилятор WC/ванная": "Ventilátor WC/koupelna", "Сделать дифавтоматом": "Udělat chránič s jističem", "Розетка на DIN-рейку": "Zásuvka na DIN lištu", "Гофра / трубка 16 мм": "Chránička / trubka 16 mm", "после ГВ, N с шины N": "za HV, N z přípojnice N", "Кабель всего по дому": "Kabel celkem v objektu", "Мощность и нагрузка": "Výkon a zatížení", "цены в прайсе с DPH": "ceny v ceníku s DPH", "Электрощит — расчёт": "Rozvaděč — výpočet", "Это не файл проекта": "Toto není soubor projektu", "Аварийное освещение": "Nouzové osvětlení", "лестничный автомат)": "schodišťový automat)", "Диммер на DIN-рейку": "Stmívač na DIN lištu", "Какие линии под ним": "Které okruhy jsou pod ním", "Холодильная витрина": "Chladicí vitrína", "Импульсное реле 16A": "Impulzní relé 16A", "возьми кабель толще": "použij silnější kabel", "своя линия от щита": "samostatný okruh z rozvaděče", "Лестничный автомат": "Schodišťový automat", "от нижних клемм ГВ": "ze spodních svorek HV", "управляющий кабель": "ovládací kabel", "Потолок, по прямой": "Strop, přímo", "Касса (своя линия)": "Pokladna (samostatný okruh)", "с гребёнки под УЗО": "z propojovací lišty pod chráničem", "Стиральная машина": "Pračka", "Кнопка TOTAL STOP": "Tlačítko TOTAL STOP", "Копировать список": "Kopírovat seznam", "ввод: укажи длину": "přívod: zadej délku", "до УЗО (после ГВ)": "před chráničem (za HV)", "тяни его на плане": "táhni ho na plánu", "конечная на линии": "konec okruhu", "фазы на SPD и УЗО": "fáze na SPD a chrániče", "Удалить помещение": "Smazat místnost", "Вдоль стен у пола": "Podél stěn u podlahy", "приборы 230 В 0,6": "spotřebiče 230 V 0,6", "мод. + 20 % запас": "mod. + 20 % rezerva", "Выключатель света": "Vypínač světla", "Рекуператор / VZT": "Rekuperace / VZT", "Вывеска / реклама": "Reklama / poutač", "Высота от пола, м": "Výška od podlahy, m", "щит RD и подводы": "rozvaděč RD a přívody", "Дом 6×5 (пример)": "Dům 6×5 (příklad)", "реле напряжения)": "napěťové relé)", "перенапр. T1+T2)": "přepětí T1+T2)", "Прайс поставщика": "Ceník dodavatele", "Серверная стойка": "Serverový rack", "Сбросить порядок": "Obnovit pořadí", "автомат (резерв)": "jistič (rezerva)", "Сушильная машина": "Sušička", "Электроконвектор": "Přímotop", "фазы на гребёнку": "fáze na propojovací lištu", "гребёнка под УЗО": "lišta pod chráničem", "Автомат — резерв": "Jistič — rezerva", "Удалить подложку": "Smazat podklad", "Авто (ближайший)": "Auto (nejbližší)", "слабый: нагрузка": "slabý: zátěž", "импульсное реле)": "impulzní relé)", "Розетка двойная": "Dvojzásuvka", "Датчик движения": "Pohybové čidlo", "м — впиши своё)": "m — zadej vlastní)", "свой N-клеммник": "vlastní svorkovnice N", "Стены / комнаты": "Stěny / místnosti", "аварийный свет)": "nouzové světlo)", "Добавить модуль": "Přidat modul", "Пересопоставить": "Znovu spárovat", "Загрузить прайс": "Nahrát ceník", "Кухня персонала": "Kuchyňka personálu", "установка 400 В": "jednotka 400 V", "аварийный свет": "nouzové světlo", "Выбрать прибор": "Vybrat přístroj", "главный выкл.)": "hlavní vypínač)", "тонкая защита)": "jemná ochrana)", "поиск в прайсе": "hledat v ceníku", "Сейчас идёт от": "Nyní napájeno z", "Сразу после ГВ": "Hned za HV", "В памяти прайс": "Ceník v paměti", "Заглушка 1 мод": "Záslepka 1 mod", "Магазин / офис": "Obchod / kancelář", "Пол, по прямой": "Podlaha, přímo", "Поставить над": "Umístit nad", "Микроволновка": "Mikrovlnka", "Загружаю фото": "Nahrávám foto", "впиши вручную": "zadej ručně", "Розетки кухня": "Zásuvky kuchyň", "Табличка EXIT": "Značka EXIT", "На весь экран": "Na celou obrazovku", "Файл сохранён": "Soubor uložen", "Новая позиция": "Nová položka", "Стены: скрыть": "Stěny: skrýt", "Клеммник N/PE": "Svorkovnice N/PE", "Исправить всё": "Opravit vše", "Подсчётчик 3ф": "Podružný elektroměr 3f", "Стены: контур": "Stěny: obrys", "Открыть файл": "Otevřít soubor", "кабеля линии": "kabelu okruhu", "Новый объект": "Nový objekt", "или CSV из K": "nebo CSV z K", "Убрать прайс": "Odebrat ceník", "Сопоставлено": "Spárováno", "Загружаю PDF": "Nahrávám PDF", "ввод с улицы": "přívod zvenku", "рекомендован": "doporučený", "мод. (занято": "mod. (obsazeno", "высота лотка": "výška žlabu", "Удалить этаж": "Smazat podlaží", "Ввод с улицы": "Přívod zvenku", "Кабель линии": "Kabel okruhu", "Ввод 3×400 В": "Přívod 3×400 V", "прозрачность": "průhlednost", "Торговый зал": "Prodejna", "гребёнка 3P": "lišta 3P", "масштаб PDF": "měřítko PDF", "Да, удалить": "Ano, smazat", "Загружаю 3D": "Načítám 3D", "Подключение": "Zapojení", "Открыть щит": "Otevřít rozvaděč", "Техническая": "Technická místnost", "Скопировано": "Zkopírováno", "подсчётчик)": "podružný elektroměr)", "Розетка DIN": "Zásuvka DIN", "дифавтомат)": "chránič s jističem)", "Тип объекта": "Typ objektu", "Весь дом 3D": "Celý dům 3D", "Новая линия": "Nový okruh", "Холодильник": "Lednice", "Посудомойка": "Myčka", "нужен толще": "je potřeba silnější", "Установлено": "Instalováno", "Сдвиг 10 см": "Posun 10 cm", "диммер DIN)": "stmívač DIN)", "Что питает": "Co napájí", "Г-образная": "Lomené do L", "Читаю файл": "Čtu soubor", "Хала / цех": "Hala / dílna", "Щит 24 мод": "Rozvaděč 24 mod", "Щит 36 мод": "Rozvaděč 36 mod", "проходные)": "schodišťové)", "Раздевалка": "Šatna", "Щит 48 мод": "Rozvaděč 48 mod", "Электрощит": "Rozvaděč", "контактор)": "stykač)", "Сохранение": "Ukládání", "тонкий для": "tenký pro", "дифавтомат": "chránič s jističem", "Щит 12 мод": "Rozvaděč 12 mod", "П-образная": "Do U", "своя линия": "samostatný okruh", "Что купить": "Co koupit", "Дифавтомат": "Chránič s jističem", "на шину PE": "na přípojnici PE", "УЗО тип A)": "chránič typ A)", "Щит 72 мод": "Rozvaděč 72 mod", "или нажать": "nebo klepnout", "Питание от": "Napájení z", "Жилой дом": "Rodinný dům", "Ввод (PE)": "Přívod (PE)", "Удалить «": "Smazat „", "его линий": "jeho okruhů", "конвектор": "přímotop", "Загружено": "Nahráno", "Весь этаж": "Celé podlaží", "Остальные": "Ostatní", "выбран 3×": "zvolen 3×", "сохранено": "uloženo", "Все линии": "Všechny okruhy", "Исправить": "Opravit", "Котельная": "Kotelna", "Цех / зал": "Dílna / hala", "помещение": "místnost", "Где стоит": "Kde je", "свет 0,9": "světlo 0,9", "сохраняю": "ukládám", "Ввод (N)": "Přívod (N)", "Материал": "Materiál", "подсобка": "zázemí", "Гостиная": "Obývák", "заглушка": "záslepka", "Прихожая": "Předsíň", "доп.свет": "přídav.světlo", "нет УЗО!": "bez chrániče!", "Щит сюда": "Rozvaděč sem", "Винтовая": "Točité", "Лестница": "Schodiště", "Заглушка": "Záslepka", "розетки)": "zásuvky)", "с шины N": "z přípojnice N", "Цена, Kč": "Cena, Kč", "Кладовая": "Spíž", "лестница": "schodiště", "Весь вид": "Celý pohled", "включает": "spíná", "Свернуть": "Zmenšit", "Показать": "Zobrazit", "вручную)": "ručně)", "микровол": "mikrovln", "Комната": "Pokoj", "щита RD": "rozvaděče RD", "витрина": "vitrína", "Автомат": "Jistič", "от щита": "od rozvaděče", "Коридор": "Chodba", "Розетка": "Zásuvka", "позиций": "položek", "Подпиши": "Popiš", "Шина PE": "Přípojnice PE", "сушилка": "sušička", "духовка": "trouba", "Детская": "Dětský pokoj", "автомат": "jistič", "без DPH": "bez DPH", "Что это": "Co to je", "Вытяжка": "Digestoř", "вывеска": "reklama", "БП DIN)": "zdroj DIN)", "Позиция": "Položka", "Приборы": "Přístroje", "Удалить": "Smazat", "Духовка": "Trouba", "вручную": "ručně", "Розетки": "Zásuvky", "импорт)": "import)", "До щита": "K rozvaděči", "общая N": "společná N", "мал для": "malý pro", "Спальня": "Ložnice", "посудом": "myčka", "под УЗО": "pod chráničem", "потолок": "strop", "таймер)": "časovač)", "Кабинет": "Kancelář", "в смете": "v rozpočtu", "вытяжка": "digestoř", "сдвиг x": "posun x", "Кабель": "Kabel", "Кол-во": "Množství", "высота": "výška", "правее": "vpravo", "Подвал": "Suterén", "Для 3×": "Pro 3×", "стирал": "pračka", "модуль": "modul", "Ванная": "Koupelna", "Размер": "Rozměr", "Бойлер": "Bojler", "занято": "obsazeno", "завеса": "clona", "Проект": "Projekt", "сервер": "server", "Оценка": "Hodnocení", "Отмена": "Zrušit", "Дом, м": "Dům, m", "Сверху": "Nahoře", "кабель": "kabel", "дальше": "dále", "бойлер": "bojler", "Объект": "Objekt", "Ширина": "Šířka", "кондиц": "klimatiz", "резерв": "rezerva", "Резерв": "Rezerva", "Трасса": "Trasa", "полюса": "póly", "подвал": "suterén", "Шина N": "Přípojnice N", "Группы": "Okruhy", "щит RD": "rozvaděč RD", "Прямая": "Přímé", "Щит RD": "Rozvaděč RD", "таймер": "časovač", "ширина": "šířka", "Скрыть": "Skrýt", "звонок": "zvonek", "Склад": "Sklad", "тип A": "typ A", "мало!": "málo!", "Длина": "Délka", "Смета": "Rozpočet", "Котёл": "Kotel", "рекуп": "rekup", "касса": "pokladna", "дверь": "dveře", "левее": "vlevo", "Сумма": "Součet", "Гараж": "Garáž", "линий": "okruhů", "котёл": "kotel", "плита": "deska", "от ГВ": "z HV", "нужен": "je potřeba", "Снизу": "Dole", "вверх": "nahoru", "Линия": "Okruh", "Важно": "Důležité", "А при": "A při", "лента": "pásek", "холод": "lednice", "свет)": "světlo)", "Кухня": "Kuchyň", "Дверь": "Dveře", "фазы": "fáze", "План": "Plán", "фазн": "fáz", "Окно": "Okno", "фаза": "fáze", "Авто": "Auto", "авто": "auto", "вниз": "dolů", "этаж": "podlaží", "выкл": "vyp", "мм²)": "mm²)", "окно": "okno", "Цена": "Cena", "реле": "relé", "Свет": "Světlo", "ввод": "přívod", "Цены": "Ceny", "свет": "světlo", "УЗО": "chránič", "щит": "rozvaděč", "диф": "chr.", "зал": "hala", "отд": "sam.", "Щит": "Rozvaděč", "имп": "imp", "стр": "str", "дим": "stm", "общ": "spol", "низ": "spodek", "рез": "rez", "кух": "kuch", "Цех": "Dílna", "мод": "mod", "роз": "zás", "мм²": "mm²", "кВт": "kW", "м²": "m²", "из": "z", "Гр": "Ok", "ГВ": "HV", "шт": "ks", "м": "m", "В": "V", "А": "A", "Вт": "W", "мм": "mm", "см": "cm", "т.": "b."};
+let LANG=(()=>{const d=/^(cs|sk)/i.test(navigator.language||'')?'cz':'ru';try{return localStorage.getItem('rd_lang')||d}catch(e){return d}})();
+const TRX=(()=>{const L=/[А-Яа-яЁё]/;const keys=Object.keys(I18N_CZ).sort((a,b)=>b.length-a.length).map(k=>(L.test(k[0])?'(?<![А-Яа-яЁё])':'')+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(L.test(k[k.length-1])?'(?![А-Яа-яЁё])':''));return new RegExp('(?:'+keys.join('|')+')','g')})();
+const CYR=/[А-Яа-яЁё]/;
+function trS(t){if(LANG==='ru'||!t||!CYR.test(t))return t;return t.replace(TRX,m=>I18N_CZ[m]??m)}
+function trNode(root){if(LANG==='ru'||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const t=n.parentNode&&n.parentNode.nodeName;return t==='SCRIPT'||t==='STYLE'?2:1}});let n;while(n=w.nextNode()){const v=n.nodeValue;if(CYR.test(v)){const t=trS(v);if(t!==v)n.nodeValue=t}}
+ if(root.querySelectorAll)root.querySelectorAll('input:not([type]),input[type=text]').forEach(e=>{if(CYR.test(e.value)&&document.activeElement!==e)e.value=trS(e.value)});if(root.querySelectorAll)root.querySelectorAll('[placeholder],[title]').forEach(e=>{['placeholder','title'].forEach(a=>{const v=e.getAttribute(a);if(v&&CYR.test(v))e.setAttribute(a,trS(v))})})}
+function setLang(l){LANG=l;try{localStorage.setItem('rd_lang',l)}catch(e){}document.documentElement.lang=l==='cz'?'cs':'ru';render()}
+new MutationObserver(ms=>{if(LANG==='ru')return;const fx=n=>{const v=n.nodeValue;if(CYR.test(v)){const t=trS(v);if(t!==v)n.nodeValue=t}};ms.forEach(m=>{m.addedNodes.forEach(nd=>{if(nd.nodeType===3)fx(nd);else if(nd.nodeType===1)trNode(nd)});if(m.type==='characterData')fx(m.target)})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+const DEV={
+ zas:{n:'Розетки',k:'zas',cz:'Zásuvka 230 V'},
+ zas2:{n:'Розетка двойная',k:'zas',cz:'Zásuvka dvojitá'},
+ svetlo:{n:'Светильник (потолок)',k:'sv',cz:'Svítidlo'},
+ led:{n:'LED-лента',k:'sv',cz:'LED pásek + zdroj'},
+ vyp:{n:'Выключатель света',k:'sw',cz:'Vypínač'},
+ pir:{n:'Датчик движения',k:'sw',cz:'PIR čidlo'},
+ ventWC:{n:'Вентилятор WC/ванная',k:'sv',cz:'Ventilátor'},
+ sporak:{n:'Варочная панель 400 В',k:'d3',cz:'Varná deska 400 V',kw:7.2,cab:'5x2.5'},
+ trouba:{n:'Духовка',k:'d1',cz:'Trouba',kw:3},
+ mycka:{n:'Посудомойка',k:'d1',cz:'Myčka',kw:2},
+ pracka:{n:'Стиральная машина',k:'d1',cz:'Pračka',kw:2.2},
+ bojler:{n:'Бойлер',k:'d1',cz:'Bojler',kw:2},
+ konv:{n:'Электроконвектор',k:'d1',cz:'Přímotop',kw:2},
+ vzt:{n:'Рекуператор / VZT',k:'d1',cz:'VZT jednotka',kw:0.5,br:'B10',cab:'3x1.5'},
+ vyp6:{n:'Проходной выключатель',k:'sw',cz:'Schodišťový přepínač č. 6'},
+ vyp7:{n:'Перекрёстный выключатель',k:'sw',cz:'Křížový přepínač č. 7'},
+ zasD:{n:'Розетка на отдельной линии',k:'d1',cz:'Samostatný okruh',kw:2.3},
+ lednice:{n:'Холодильник',k:'d1',cz:'Lednice',kw:0.3},
+ digestor:{n:'Вытяжка',k:'d1',cz:'Digestoř',br:'B10',cab:'3x1.5',kw:0.3},
+ mikro:{n:'Микроволновка',k:'d1',cz:'Mikrovlnka',kw:1.5},
+ svetloD:{n:'Доп. свет (своя линия)',k:'d1',light:true,cz:'Osvětlení pracovní desky',br:'B10',cab:'3x1.5',kw:0.2},
+ susicka:{n:'Сушильная машина',k:'d1',cz:'Sušička',kw:2.5},
+ nouz:{n:'Аварийный светильник',k:'nz',cz:'Nouzové svítidlo'},
+ exitl:{n:'Табличка EXIT',k:'nz',cz:'Únikové značení'},
+ hbay:{n:'Светильник LED (зал/склад)',k:'sv',cz:'LED svítidlo hala'},
+ kasa:{n:'Касса (своя линия)',k:'d1',cz:'Pokladna',kw:0.5,br:'B10',cab:'3x1.5'},
+ vyveska:{n:'Вывеска / реклама',k:'d1',cz:'Reklama',kw:0.5,br:'B10',cab:'3x1.5'},
+ vitrina:{n:'Холодильная витрина',k:'d1',cz:'Chladicí vitrína',kw:1.5},
+ server:{n:'Серверная стойка',k:'d1',cz:'Rack',kw:1},
+ vzt3:{n:'VZT установка 400 В',k:'d3',cz:'VZT jednotka 3f',kw:4,cab:'5x2.5'},
+ klima:{n:'Кондиционер / VRV 400 В',k:'d3',cz:'Klimatizace',kw:5,cab:'5x2.5'},
+ cee16:{n:'Розетка 400 В CEE 16A',k:'d3',cz:'Zásuvka 400V 16A',kw:11,cab:'5x2.5'},
+ cee32:{n:'Розетка 400 В CEE 32A',k:'d3',cz:'Zásuvka 400V 32A',kw:22,cab:'5x6',br:'B32'},
+ tsbtn:{n:'Кнопка TOTAL STOP',k:'d1',cz:'Tlačítko CENTRAL STOP',kw:0.01,br:'B6',cab:'jy2',fix:true},
+ kotel:{n:'Котёл',k:'d1',cz:'Kotel',br:'B10',kw:0.3},
+ clona:{n:'Воздушная завеса 400 В',k:'d3',cz:'Vzduchová clona 400 V',kw:6}
+};
+const ABBR={tsbtn:'TOTAL STOP',kasa:'касса',vyveska:'вывеска',vitrina:'витрина',server:'сервер',vzt3:'VZT',klima:'кондиц.',cee16:'CEE16',cee32:'CEE32',sporak:'плита',trouba:'духовка',mycka:'посудом.',pracka:'стирал.',bojler:'бойлер',konv:'конвектор',vzt:'рекуп.',clona:'завеса',zasD:'отд.',lednice:'холод.',digestor:'вытяжка',mikro:'микровол.',svetloD:'доп.свет',susicka:'сушилка',kotel:'котёл'};
+const KWP={zas:0.2,zas2:0.3,svetlo:0.05,led:0.03,hbay:0.15,ventWC:0.03,nouz:0.005,exitl:0.005,vyp:0,pir:0,vyp6:0,vyp7:0};
+const KS={zas:0.3,sv:0.9,nz:1,d1:0.6,d3:0.8};
+const GVR=[40,63,80,100,125];
+function gvA(p){const b=supOf(p).br;return GVR.find(x=>x>=b)||125}
+const OT={home:'Жилой дом',shop:'Магазин / офис',hall:'Хала / цех'};
+const ROOMS_C=['Торговый зал','Склад','Zázemí / подсобка','Кабинет','WC','Кухня персонала','Раздевалка','Техническая','Коридор','Цех / зал','Лестница'];
+const ROOMS=['Лестница','Прихожая','Кухня','Гостиная','Спальня','Детская','Ванная','WC','Кладовая','Коридор','Котельная','Гараж','Комната'];
+const CABS={'5x6':'CYKY-J 5×6','5x10':'CYKY-J 5×10','5x16':'CYKY-J 5×16'};
+const CABX={'jy2':'JYTY-O 2×1'};
+const CAB={'3x1.5':'CYKY-J 3×1,5','3x2.5':'CYKY-J 3×2,5','3x4':'CYKY-J 3×4','3x6':'CYKY-J 3×6','5x1.5':'CYKY-J 5×1,5','5x2.5':'CYKY-J 5×2,5','5x4':'CYKY-J 5×4','5x6':'CYKY-J 5×6'};
+const BRS=['B6','B10','B13','B16','B20','B25','B32','C10','C16','C20','C25'];
+// примерные цены, Kč без DPH — заменить на прайс K&V
+const DB0={
+ 'CYKY-J 3×1,5':{u:'м',p:14},'JYTY-O 2×1':{u:'м',p:9},'OEZ MSO-63-3 (главный выкл.)':{u:'шт',p:690},'OEZ MSO-80-3 (главный выкл.)':{u:'шт',p:950},'OEZ MSO-100-3 (главный выкл.)':{u:'шт',p:1150},'OEZ MSO-125-3 (главный выкл.)':{u:'шт',p:1450},'CYKY-J 5×10':{u:'м',p:150},'CYKY-J 5×16':{u:'м',p:230},'CYKY-J 3×4':{u:'м',p:34},'CYKY-J 3×6':{u:'м',p:52},'CYKY-J 5×1,5':{u:'м',p:24},'CYKY-J 5×4':{u:'м',p:60},'CYKY-O 3×1,5 (проходные)':{u:'м',p:14},'Проходной выключатель (№6)':{u:'шт',p:150},'Перекрёстный выключатель (№7)':{u:'шт',p:240},'CYKY-J 3×2,5':{u:'м',p:22},'CYKY-J 5×2,5':{u:'м',p:38},'CYKY-J 5×6':{u:'м',p:95},
+ 'OEZ LTN-10B-1':{u:'шт',p:95},'OEZ LTN-16B-1':{u:'шт',p:95},'OEZ LTN-16B-3':{u:'шт',p:330},
+ 'OEZ LFE-40-4-030A (УЗО тип A)':{u:'шт',p:1250},'OEZ MSO-40-3 (главный выкл.)':{u:'шт',p:390},
+ 'OEZ SVBC-12,5-3N-MZS (перенапр. T1+T2)':{u:'шт',p:3900},'Шина (гребёнка) 1P 12 мод.':{u:'шт',p:60},'Шина (гребёнка) 3P 12 мод.':{u:'шт',p:160},
+ 'Клеммник N/PE':{u:'шт',p:120},'Заглушка 1 мод.':{u:'шт',p:25},'Щит 12 мод.':{u:'шт',p:450},'Щит 24 мод.':{u:'шт',p:850},'Щит 36 мод.':{u:'шт',p:1350},'Щит 48 мод.':{u:'шт',p:1900},'Щит 72 мод.':{u:'шт',p:3200},
+ 'Коробка KU 68 (под прибор)':{u:'шт',p:6},'Коробка KO 8 (распред.)':{u:'шт',p:9},'Розетка (механизм+рамка)':{u:'шт',p:85},'Розетка двойная':{u:'шт',p:170},
+ 'Выключатель (механизм+рамка)':{u:'шт',p:95},'Датчик движения':{u:'шт',p:420},'Wago 221-413':{u:'шт',p:9},'Гофра / трубка 16 мм':{u:'м',p:7}
+};
+let S, DB;
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(){try{localStorage.setItem('rd_projects',JSON.stringify(S));localStorage.setItem('rd_db',JSON.stringify(DB))}catch(e){}cloudQueue()}
+
+function demo(){return{name:'Дом 6×5 (пример)',W:6,L:5,H:2.7,rooms:[
+ {n:'Прихожая',w:2,l:2.5,d:{vyp:1,svetlo:1,led:1,pir:1,zas:1}},
+ {n:'Кухня',w:3,l:2.5,d:{zas2:3,zas:2,svetlo:1,vyp:1,svetloD:1,sporak:1,trouba:1,digestor:1,lednice:1,mycka:1}},
+ {n:'Гостиная',w:4,l:2.5,d:{zas2:4,svetlo:2,vyp:2}},
+ {n:'Ванная',w:2,l:2.5,d:{zas:1,svetlo:1,vyp:1,ventWC:1,pracka:1,bojler:1}}]}}
+S=ld('rd_projects',null)||{cur:0,list:[demo()]};
+DB=Object.assign({},DB0,ld('rd_db',{}));
+S.list.forEach(p=>{if(/пример/.test(p.name))p.rooms.forEach(r=>{if(/Кухня/.test(r.n)&&r.d&&!r.d.digestor)Object.assign(r.d,{svetloD:1,digestor:1,lednice:1})})});
+const P=()=>S.list[S.cur];
+let tab='obj';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kc=n=>Math.round(n).toLocaleString('cs-CZ')+' Kč';
+
+// ---------- layout ----------
+function ensure(p){
+ if(!p.floors)p.floors=[{n:'1 этаж'}];
+ p.rooms.forEach(r=>{if(r.f==null)r.f=0;r.d=r.d||{};r.op=r.op||[]});
+ p.floors.forEach((fl,f)=>{let x=0,y=0,rowH=0;const W=Math.max(p.W||6,...p.rooms.filter(r=>r.f===f).map(r=>r.w));
+  p.rooms.forEach(r=>{if(r.f!==f||r.x!=null)return;if(x+r.w>W+0.01){x=0;y+=rowH;rowH=0}r.x=x;r.y=y;x+=r.w;rowH=Math.max(rowH,r.l)})});
+ const r0=p.rooms[0];if(!p.rd)p.rd=r0?{f:r0.f,x:r0.x+r0.w-0.35,y:r0.y+r0.l-0.3}:{f:0,x:0.3,y:0.3};
+}
+function layout(p){ensure(p);return{rects:p.rooms.map((r,i)=>({i,x:r.x,y:r.y,w:r.w,l:r.l,f:r.f}))}}
+// device positions (relative to room, metres); defaults if not moved
+function defPos(r,t,j,idx){const D=DEV[t],w=r.w,l=r.l;
+ if(D.k==='zas'){const n=idx.zN,per=2*(w+l);let q=(idx.z+0.5)/n*per;idx.z++;
+  if(q<w)return[q,l];if(q<w+l)return[w,l-(q-w)];if(q<2*w+l)return[w-(q-w-l),0];return[0,q-2*w-l]}
+ if(t==='svetlo'){const n=r.d.svetlo;return[w*(j+1)/(n+1),l/2]}
+ if(t==='hbay'){const n=r.d.hbay,cols=Math.ceil(Math.sqrt(n*w/l)),rows=Math.ceil(n/cols);return[w*((j%cols)+0.5)/cols,l*(Math.floor(j/cols)+0.5)/rows]}
+ if(D.k==='nz'){const n=(r.d.nouz||0)+(r.d.exitl||0);const k=idx.nz=(idx.nz||0)+1;return[w*k/(n+1),0.25]}
+ if(t==='led')return[w/2,0.35];
+ if(t==='ventWC')return[w-0.3,0.3];
+ if(D.k==='sw'){const k=idx.s++;return[0.2+k*0.3,l-0.15]}
+ const k=idx.d++;const per=2*(w+l);const q=(0.15+k*0.9)%per;const P=perimPt({w,l},q);const m=[[0,0.35],[-0.35,0],[0,-0.35],[0.35,0]][q<w?0:q<w+l?1:q<2*w+l?2:3];return[Math.min(Math.max(P[0]+m[0],0.2),w-0.2),Math.min(Math.max(P[1]+m[1],0.2),l-0.2)]}
+function devPts(p,lay){const out=[];
+ p.rooms.forEach((r,i)=>{const rc=lay.rects[i];r.pos=r.pos||{};
+  const idx={z:0,zN:(r.d.zas||0)+(r.d.zas2||0),s:0,d:0};
+  Object.entries(r.d||{}).forEach(([t,c])=>{for(let j=0;j<c;j++){const key=t+'_'+j;const dp=defPos(r,t,j,idx);
+   let rp=r.pos[key]||dp;rp=[Math.min(Math.max(rp[0],0),r.w),Math.min(Math.max(rp[1],0),r.l)];
+   const dv=(r.dv||{})[key]||{};out.push({ri:i,t,j,key,id:i+':'+key,rx:rp[0],ry:rp[1],x:rc.x+rp[0],y:rc.y+rp[1],f:rc.f,grp:dv.grp||null,from:dv.from||null,hO:dv.h,nm:dv.name||''})}})});
+ return out}
+// ---------- routing ----------
+const ROUTE={tray:'Кабельный лоток под потолком',ceil:'Потолок, по прямой',floor:'Пол, по прямой',wceil:'Вдоль стен под потолком',wmid:'Вдоль стен, середина (1,1 м)',wfloor:'Вдоль стен у пола'};
+function routeH(r,H){const h=r?(r.h||H):H;const m=r&&r.rt||'wceil';return m==='tray'?(r.th||Math.max(2.2,h-0.5)):m==='ceil'?h:m==='floor'?0:m==='wceil'?h-0.3:m==='wmid'?1.1:0.3}
+function isWall(r){return r&&/^w/.test(r.rt||'wceil')}
+function devH(q,r,H){const t=q.t,h=r?(r.h||H):H,kit=r&&/кух|kuch/i.test(r.n);
+ return {zas:kit?1.1:0.3,zas2:kit?1.1:0.3,vyp:1.2,pir:1.2,svetlo:h,led:h,ventWC:h-0.2,sporak:0.8,trouba:0.6,mycka:0.3,pracka:0.3,bojler:1.6,konv:0.3,vzt:h,clona:h-0.3,hbay:h,nouz:h-0.3,exitl:Math.min(h-0.2,2.4),kasa:0.8,vyveska:h-0.2,vitrina:0.3,server:0.3,vzt3:h,klima:Math.min(h-0.3,2.6),cee16:1.2,cee32:1.2}[t]??1}
+function perimT(r,x,y){const w=r.w,l=r.l;const d=[y,w-x,l-y,x];const m=d.indexOf(Math.min(...d));
+ const t=m===0?x:m===1?w+y:m===2?w+l+(w-x):2*w+l+(l-y);return{t,d:d[m]}}
+function perimPt(r,t){const w=r.w,l=r.l,P=2*(w+l);t=((t%P)+P)%P;if(t<=w)return[t,0];if(t<=w+l)return[w,t-w];if(t<=2*w+l)return[w-(t-w-l),l];return[0,l-(t-2*w-l)]}
+function opT(r,o){const ws=[0,r.w,r.w+r.l,2*r.w+r.l],wl=[r.w,r.l,r.w,r.l];const off=Math.min(Math.max(o.off,0),Math.max(0,wl[o.wall]-o.w));return[ws[o.wall]+off,ws[o.wall]+off+Math.min(o.w,wl[o.wall])]}
+function detour(r,lo,hi,hr){let add=0;const P=2*(r.w+r.l);const hits=[];
+ (r.op||[]).forEach(o=>{const [t0,t1]=opT(r,o);const sill=o.t==='door'?0:o.sill;if(hr<sill-0.05||hr>sill+o.h+0.05)return;
+  for(let k=-1;k<=1;k++){if(t1+k*P>lo&&t0+k*P<hi){const over=2*Math.max(0,sill+o.h+0.1-hr),under=sill>0.25?2*Math.max(0,hr-(sill-0.1)):1e9;add+=Math.min(over,under);hits.push(o);break}}});
+ return{add,hits}}
+function wallPath(r,a,b,hr){const A=perimT(r,a.rx,a.ry),B=perimT(r,b.rx,b.ry);const P=2*(r.w+r.l);let d=B.t-A.t;if(d>P/2)d-=P;if(d<-P/2)d+=P;
+ const alt=d>0?d-P:d+P;const c1=detour(r,Math.min(A.t,A.t+d),Math.max(A.t,A.t+d),hr).add+Math.abs(d),c2=detour(r,Math.min(A.t,A.t+alt),Math.max(A.t,A.t+alt),hr).add+Math.abs(alt);if(c2<c1)d=alt;
+ const pts=[[a.rx,a.ry],perimPt(r,A.t)];const cs=[0,r.w,r.w+r.l,2*r.w+r.l];
+ const lo=Math.min(A.t,A.t+d),hi=Math.max(A.t,A.t+d);const mid=[];for(let k=-1;k<=1;k++)cs.forEach(c=>{const cc=c+k*P;if(cc>lo&&cc<hi)mid.push(cc)});
+ mid.sort((u,v)=>d>0?u-v:v-u).forEach(c=>pts.push(perimPt(r,c)));pts.push(perimPt(r,A.t+d),[b.rx,b.ry]);
+ const dt=detour(r,lo,hi,hr);return{len:A.d+Math.abs(d)+B.d+dt.add,pts:pts.map(([x,y])=>[r.x+x,r.y+y]),det:dt.hits.length}}
+function defEnt(r){const d=(r.op||[]).find(o=>o.t==='door');if(d){const [t0,t1]=opT(r,d);return perimPt(r,t1+0.15)}return[0.15,0]}
+function entryNode(p,ri){const r=p.rooms[ri],H=p.H||2.7;const e=r.ent||defEnt(r);return{x:r.x+e[0],y:r.y+e[1],rx:e[0],ry:e[1],f:r.f,ri,h:routeH(r,H),id:'E'+ri}}
+function autoDist(p,ri){const H=p.H||2.7;const E=entryNode(p,ri);const rd=p.rd;const ri2=rdRoom(p);if(ri2===ri)return 0;
+ return Math.round((Math.abs(rd.x-E.x)+Math.abs(rd.y-E.y)+Math.abs((rd.f||0)-E.f)*(H+0.3)+Math.abs(E.h-1.5))*2)/2}
+function feedDist(p,ri){const r=p.rooms[ri];if(rdRoom(p)===ri)return 0;return r.dist!=null&&r.dist!==''?+r.dist:autoDist(p,ri)}
+function supOf(p){p.sup=p.sup||{len:null,cab:'5x10',br:25};return p.sup}
+function supPts(p){const ri=rdRoom(p);if(ri<0)return null;const r=p.rooms[ri];const S=supOf(p);let e=S.e;
+ if(!e){const rx=p.rd.x-r.x,ry=p.rd.y-r.y;const d=[ry,r.w-rx,r.l-ry,rx];const m=d.indexOf(Math.min(...d));e=m===0?[rx,0]:m===1?[r.w,ry]:m===2?[rx,r.l]:[0,ry]}
+ const n=e[1]<=0.01?[0,-1]:e[0]>=r.w-0.01?[1,0]:e[1]>=r.l-0.01?[0,1]:[-1,0];
+ return{ri,a:[p.rd.x,p.rd.y],b:[r.x+e[0],r.y+e[1]],c:[r.x+e[0]+n[0]*0.45,r.y+e[1]+n[1]*0.45],n,f:r.f}}
+function boardItems(p,circ){const by={};circ.forEach(c=>by[c.sk]=c);let out=[];
+ if(p.bo&&p.bo.length){const seen=new Set();p.bo.forEach(it=>{if(it.t==='BR'){if(by[it.sk]&&!seen.has(it.sk)){seen.add(it.sk);out.push({t:'BR',sk:it.sk,c:by[it.sk]})}}else out.push(Object.assign({},it))});
+  const miss=circ.filter(c=>!seen.has(c.sk));if(miss.length){let li=-1;out.forEach((it,i)=>{if(it.t==='RCD')li=i});let cnt=li<0?99:out.slice(li+1).filter(i=>i.t==='BR').length;let n=0;
+   miss.forEach(c=>{const ded=/\/3/.test(c.br)||c.rcbo;if(cnt>=6){out.push({t:'RCD',id:'r'+Date.now()+'_'+(n++)});cnt=0}out.push({t:'BR',sk:c.sk,c});cnt++})}}
+ else{out=[{t:'GV'},{t:'SPD'}];circ.forEach((c,i)=>{if(i%6===0)out.push({t:'RCD',id:'r'+i});out.push({t:'BR',sk:c.sk,c})});if(!circ.length)out.push({t:'RCD',id:'r0'})}
+ return out}
+function saveBo(BI){P().bo=BI.map(i=>{const o={t:i.t};if(i.sk)o.sk=i.sk;if(i.id)o.id=i.id;if(i.br)o.br=i.br;if(i.p3)o.p3=true;if(i.x)o.x=i.x;return o})}
+function rdRoom(p){return p.rooms.findIndex(r=>r.f===p.rd.f&&p.rd.x>=r.x&&p.rd.x<=r.x+r.w&&p.rd.y>=r.y&&p.rd.y<=r.y+r.l)}
+function inRoom(p,r,a,b){const H=p.H||2.7;const hr=routeH(r,H);let len,pts;
+ if((r.rt||'')==='tray'){len=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);pts=[[a.x,a.y],[b.x,a.y],[b.x,b.y]]}else if(isWall(r)){const w=wallPath(r,a,b,hr);len=w.len;pts=w.pts}else{len=Math.hypot(a.x-b.x,a.y-b.y);pts=[[a.x,a.y],[b.x,b.y]]}
+ return{len:len+Math.abs(a.h-hr)+Math.abs(b.h-hr),pts}}
+function segment(p,a,b){const ra=a.ri!=null&&a.ri>=0?p.rooms[a.ri]:null,rb=p.rooms[b.ri];
+ if(ra&&ra===rb){const w=inRoom(p,rb,a,b);return{len:w.len,pts:w.pts,f:b.f,fa:a.f}}
+ const E=entryNode(p,b.ri);const w=inRoom(p,rb,E,b);return{len:feedDist(p,b.ri)+w.len,pts:w.pts,f:b.f,fa:b.f,feed:true}}
+function rdNode(p){const H=p.H||2.7;const i=rdRoom(p);
+ const r=p.rooms[i];return{x:p.rd.x,y:p.rd.y,f:p.rd.f,ri:i<0?null:i,rx:r?p.rd.x-r.x:0,ry:r?p.rd.y-r.y:0,h:1.5}}
+function devCfg(r,t){const D=DEV[t],c=(r.cfg||{})[t]||{};return{cab:c.cab||D.cab||(D.k==='d3'?'5x2.5':'3x2.5'),br:c.br||D.br||'B16'}}
+const RAT=[6,10,13,16,20,25,32];const CMAX={'1.5':10,'2.5':16,'4':25,'6':32,'10':40,'16':63};
+const GRAD=['#1d9e75','#7cbf3f','#b8cc2e','#e0c21a','#f2b705'];
+function brEval(br,cab,kw,rec,p3,kind){const A=+((br.match(/\d+/)||[0])[0]);const sec=cab.split('x')[1];const cm=CMAX[sec]||16;
+ const I=kind==='zas'?16:kind==='sv'?6:kw?kw*1000/(p3?692.8:230):0;
+ const R=+((rec.match(/\d+/)||[16])[0]);let col,txt='';
+ if(A<I-0.01){col='#d63c31';txt=`слабый: нагрузка ≈ ${I.toFixed(1)} А`}
+ else{const d=Math.max(0,RAT.indexOf(A)-RAT.indexOf(R));col=GRAD[Math.min(d,GRAD.length-1)];txt=d===0?'рекомендован':`сильнее рекомендованного (${rec})`}
+ let warn='';if(A>cm)warn=`кабель ${cab.replace('x','×')} мал для ${br.replace('/3','')} — нужен толще`;
+ return{col,txt,warn,fg:col==='#d63c31'||col==='#1d9e75'?'#fff':'#222'}}
+function duCol(c){const lim=c.kind==='sv'||c.kind==='nz'?3:5;return c.dU<=lim*0.6?'#1d9e75':c.dU<=lim?'#e0c21a':'#d63c31'}
+function cEval(c){const D=c.list&&c.list.length===1?DEV[c.list[0].t]:null;const ded=D&&(D.k==='d1'||D.k==='d3');
+ const rec=ded?(D.br||'B16'):(c.kind==='zas'?'B16':c.kind==='nz'?'B6':'B10');return brEval(c.br,c.cab,ded?D.kw:0,rec,/\/3/.test(c.br),ded?'d':c.kind)}
+const SECS=['1.5','2.5','4','6'];
+function cabEval(cab,br,kw,p3){const sec=cab.split('x')[1];if(!SECS.includes(sec))return{col:'#888',txt:'управляющий кабель',fg:'#fff'};const A=+((br.match(/\d+/)||[16])[0]);
+ const I=kw?kw*1000/(p3?692.8:230):0;let need=SECS.findIndex(x=>CMAX[x]>=Math.max(A,I));if(need<0)need=SECS.length-1;
+ const d=SECS.indexOf(sec)-need;let col,txt;
+ if(d<0){col='#d63c31';txt=`тонкий для ${br.replace('/3','')} — нужен ${SECS[need].replace('.',',')} мм²`}
+ else{col=GRAD[Math.min(d,GRAD.length-1)];txt=d===0?'рекомендован':`толще нужного (хватит ${SECS[need].replace('.',',')} мм²)`}
+ return{col,txt,fg:col==='#d63c31'||col==='#1d9e75'?'#fff':'#222'}}
+function cabStrip(cur,br,kw,js,phase){const cores=cur[0];const ev=cabEval(cur,br,kw,cores==='5');
+ return `<div class="brs">${phase?`<button class="brc on" style="background:#555;color:#fff" onclick="${js.replace('%V',(cores==='5'?'3x':'5x')+cur.split('x')[1])}">${cores==='5'?'3 фазы ⇄':'1 фаза ⇄'}</button>`:''}${SECS.map(x=>{const k=cores+'x'+x;const e=cabEval(k,br,kw,cores==='5');return `<button class="brc${k===cur?' on':''}" style="background:${e.col};color:${e.fg}" onclick="${js.replace('%V',k)}">${cores}×${x.replace('.',',')}</button>`}).join('')}</div><span class="mut" style="width:100%">кабель: ${ev.txt}</span>`}
+function brStrip(cur,evf,js){return `<div class="brs">${BRS.map(b=>{const ev=evf(b);const on=b===cur;return `<button class="brc${on?' on':''}" style="background:${ev.col};color:${ev.fg}" onclick="${js.replace('%V',b)}">${b}</button>`}).join('')}</div>`}
+function brName(br){const m=br.match(/^([BC])(\d+)(\/3)?$/);return m?`OEZ LTN-${m[2]}${m[1]}-${m[3]?3:1}`:br}
+function price(k){if(DB[k])return DB[k];const m=k.match(/^OEZ LTN-(\d+)([BC])-(\d)$/);if(m)return{u:'шт',p:(m[3]==='3'?330:95)+(+m[1]>=20?30:0)+(m[2]==='C'?15:0)};return{u:'шт',p:0}}
+// ---------- calc ----------
+function calc(p){
+ const lay=layout(p);const rd=p.rd;
+ const H=p.H||2.7;
+ const man=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs((a.f||0)-(b.f||0))*(H+0.3);const circ=[];let mat={};
+ const add=(k,q)=>{mat[k]=(mat[k]||0)+q};
+ const pts=devPts(p,lay);
+ pts.forEach(q=>q.h=q.hO!=null?q.hO:devH(q,p.rooms[q.ri],H));const RDn=rdNode(p);
+ function routeLen(list,c){let L=0;const conn=[RDn];const rest=list.slice();c.segs=[];RDn.id='RD';
+  list.forEach(q=>{q.af=null;if(!q.from&&DEV[q.t].k==='sv'){const sw=list.filter(o=>o.ri===q.ri&&DEV[o.t].k==='sw');if(sw.length){sw.sort((a,b)=>man(a,q)-man(b,q));q.af=sw[0].id}}});
+  const ids=new Set(list.map(q=>q.id));
+  const link=(par,q)=>{const sg=segment(p,par,q);sg.ri=q.ri;sg.to=q.id;L+=sg.len;c.segs.push(sg);q.par=sg.feed?'RD':par.id;conn.push(q);rest.splice(rest.indexOf(q),1)};
+  while(rest.length){
+   const F=q=>q.from||q.af;
+   const ex=rest.find(q=>F(q)&&(F(q)==='RD'||ids.has(F(q)))&&conn.some(o=>o.id===F(q)));
+   if(ex){link(conn.find(o=>o.id===F(ex)),ex);continue}
+   let cand=rest.filter(q=>!F(q)||!(F(q)==='RD'||ids.has(F(q))));if(!cand.length)cand=rest;
+   let best=null,bd=1e9;cand.forEach(q=>conn.forEach(o=>{const dd=man(o,q);if(dd<bd){bd=dd;best=[o,q]}}));link(best[0],best[1])}
+  return L}
+ const man_g={};pts.forEach(q=>{const k=DEV[q.t].k;if(q.grp&&(k==='zas'||k==='sv'||k==='sw'||k==='nz'))(man_g[q.grp]=man_g[q.grp]||[]).push(q)});
+ Object.entries(man_g).sort().forEach(([g,ch])=>{const zz=ch.some(q=>DEV[q.t].k==='zas');const nzz=!zz&&ch.every(q=>DEV[q.t].k==='nz');const ov=(p.lines||{})[g]||{};const c={sk:'g:'+g,kind:zz?'zas':nzz?'nz':'sv',label:'Линия '+g+(zz?' (розетки)':nzz?' (аварийный свет)':' (свет)'),grp:g,cab:ov.cab||(zz?'3x2.5':'3x1.5'),br:ov.br||(zz?'B16':'B10'),pts:ch.length,rooms:[...new Set(ch.map(q=>q.ri))],list:ch};c.len=routeLen(ch,c);circ.push(c)});
+ function grouped(kind,max,cab,br,label,filter,lk){const ov=(p.lineDef||{})[lk]||{};cab=ov.cab||cab;br=ov.br||br;
+  const sel=pts.filter(q=>!q.grp&&filter(q.t,p.rooms[q.ri]));
+  for(let s=0;s<sel.length;s+=max){const ch=sel.slice(s,s+max);
+   const c={kind,label,cab,br,lk,sk:lk+'#'+(s/max),pts:ch.length,rooms:[...new Set(ch.map(q=>q.ri))],list:ch};c.len=routeLen(ch,c);circ.push(c)}
+ }
+ const isKit=r=>/кух|kuch/i.test(r.n);
+ grouped('zas',4,'3x2.5','B16','Розетки кухня',(t,r)=>DEV[t].k==='zas'&&isKit(r),'zasK');
+ grouped('zas',8,'3x2.5','B16','Розетки',(t,r)=>DEV[t].k==='zas'&&!isKit(r),'zas');
+ grouped('nz',20,'3x1.5','B6','Аварийное освещение',(t)=>DEV[t].k==='nz','nz');
+ grouped('sv',16,'3x1.5','B10','Свет',(t)=>DEV[t].k==='sv'||DEV[t].k==='sw','sv');
+ pts.filter(q=>DEV[q.t].k==='d1'||DEV[q.t].k==='d3').forEach(q=>{const D=DEV[q.t],r=p.rooms[q.ri];const cf=devCfg(r,q.t);const p3=cf.cab[0]==='5';
+  circ.push({sk:'d:'+q.id,kind:p3?'d3':D.light?'sv':'d1',label:D.n+' — '+r.n,cab:cf.cab,br:cf.br+(p3?'/3':''),pts:1,rooms:[q.ri],kw:D.kw,list:[q]});circ[circ.length-1].len=routeLen([q],circ[circ.length-1])});
+ circ.forEach((c,n)=>{c.id='F'+(n+1);c.list.forEach(q=>q.cid=c.id);c.len=Math.ceil((c.len+1.5)*1.1);add(CAB[c.cab],c.len)});
+ // board
+ const BI=boardItems(p,circ);let ph=0,g=-1;const RC=p.rcbo||{};const W=it=>it.t==='GV'?3:it.t==='SPD'||it.t==='RCD'?4:it.t==='BR'?(/\/3/.test(it.c.br)?3:RC[it.sk]?2:1):it.t==='RBR'?(it.p3?3:1):it.t==='EX'?(EXM[it.x]||{w:1}).w:1;
+ let fn=0;BI.forEach(it=>{it.w=W(it);if(it.t==='RCD'){g++;it.g=g}else if(it.t==='BR'||it.t==='RBR'||it.t==='EX'){it.g=g;if(it.t==='BR'){fn++;it.c.id='F'+fn;it.c.g=g;it.rcbo=!!RC[it.sk];it.c.rcbo=it.rcbo;it.c.list.forEach(q=>q.cid=it.c.id)}const one=it.t==='EX'?!(EXM[it.x]||{}).p3:(it.w===1||it.rcbo);if(one){it.ph=ph%3;ph++}}});
+ const RHO=0.0225;const PH=[0,0,0];
+ circ.forEach(c=>{const p3=/\/3/.test(c.br);const ded=c.list.length===1&&(DEV[c.list[0].t].k==='d1'||DEV[c.list[0].t].k==='d3');
+  c.P=+c.list.reduce((a,q)=>a+(ded?(DEV[q.t].kw||0):(KWP[q.t]??0)),0).toFixed(3);const kk=c.kind==='zas'?'zas':c.kind==='nz'?'nz':c.kind==='sv'?'sv':p3?'d3':'d1';c.Ps=c.P*(KS[kk]||1);
+  let Ib=c.P*1000/(p3?692.8:230);if(c.kind==='zas')Ib=Math.max(Ib,10);c.Ib=Ib;const sec=+((c.cab.split('x')[1])||0);
+  c.dU=sec?((p3?1.732:2)*(ded?c.len:c.len*0.7)*Ib*RHO/sec/(p3?400:230)*100):0});
+ BI.forEach(it=>{if(it.t!=='BR')return;const c=it.c;if(/\/3/.test(c.br))for(let k=0;k<3;k++)PH[k]+=c.Ps/3;else PH[it.ph||0]+=c.Ps});
+ const Ptot=circ.reduce((a,c)=>a+c.P,0),Ps=circ.reduce((a,c)=>a+c.Ps,0);const Iph=PH.map(x=>x*1000/230);const Imax=Math.max(...Iph,0);
+ const SB=[16,20,25,32,40,50,63,80,100,125,160,200,250];const recSup=SB.find(x=>x>=Imax*1.15)||250;
+ const S0=supOf(p);const ssec=+((S0.cab||'5x10').split('x')[1]);const dUs=S0.len>0?1.732*S0.len*Imax*RHO/ssec/400*100:0;
+ const POW={Ptot,Ps,PH,Iph,Imax,recSup,dUs};
+ const nRcd=BI.filter(i=>i.t==='RCD').length;const mods=BI.reduce((a,i)=>a+i.w,0)+2;
+ const size=[12,24,36,48,72].find(s=>s>=mods*1.2)||72;
+ const one=BI.filter(i=>(i.t==='BR'||i.t==='RBR')&&i.w===1),three=BI.filter(i=>(i.t==='BR'||i.t==='RBR')&&i.w===3);
+ BI.forEach(it=>{if(it.t==='GV')add(`OEZ MSO-${gvA(p)}-3 (главный выкл.)`,1);if(it.t==='SPD')add('OEZ SVBC-12,5-3N-MZS (перенапр. T1+T2)',1);if(it.t==='RCD')add('OEZ LFE-40-4-030A (УЗО тип A)',1);if(it.t==='BR')add(it.rcbo?EXM.rcbo.k:brName(it.c.br),1);if(it.t==='EX'&&EXM[it.x])add(EXM[it.x].k,1);if(it.t==='RBR')add(brName(it.br+(it.p3?'/3':'')),1);if(it.t==='BL')add('Заглушка 1 мод.',1)});
+ add('Щит '+size+' мод.',1);combSegs(BI).forEach(sg=>add('Шина (гребёнка) 3P 12 мод.',Math.ceil(sg.mod/12)));add('Клеммник N/PE',1+nRcd);
+ // installation material
+ let nz=0,nz2=0,nsw=0,npir=0,npt=0,n6=0,n7=0,trav=0;
+ p.rooms.forEach(r=>Object.entries(r.d||{}).forEach(([t,c])=>{npt+=c;if(t==='zas')nz+=c;if(t==='zas2')nz2+=c;if(t==='vyp')nsw+=c;if(t==='pir')npir+=c;if(t==='vyp6')n6+=c;if(t==='vyp7')n7+=c}));
+ p.rooms.forEach((r,i)=>{const sw=pts.filter(q=>q.ri===i&&(q.t==='vyp6'||q.t==='vyp7'));for(let k=1;k<sw.length;k++)trav+=segment(p,sw[k-1],sw[k]).len});
+ add('Проходной выключатель (№6)',n6);add('Перекрёстный выключатель (№7)',n7);if(trav)add('CYKY-O 3×1,5 (проходные)',Math.ceil(trav*1.1));nsw+=n6+n7;
+ add('Розетка (механизм+рамка)',nz);add('Розетка двойная',nz2);add('Выключатель (механизм+рамка)',nsw);add('Датчик движения',npir);
+ add('Коробка KU 68 (под прибор)',nz+nz2*2+nsw);add('Коробка KO 8 (распред.)',p.rooms.length+circ.length);add('Wago 221-413',npt*3);
+ const S=supOf(p);if(S.len>0)add(CABS[S.cab]||CAB[S.cab],Math.ceil(+S.len));
+ Object.keys(mat).forEach(k=>{if(!mat[k])delete mat[k]});
+ return{circ,mat,lay,rd,nRcd,size,mods,one,three,pts,BI,POW};
+}
+
+// ---------- render ----------
+function render(){
+ $('#projSel').innerHTML=S.list.map((p,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(p.name)}</option>`).join('');
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ const p=P();const R=calc(p);const a=$('#app');document.body.classList.toggle('fs',FS&&tab==='plan');document.body.classList.toggle('hasDev',(!!selD&&tab==='plan')||(!!MODSEL&&tab==='rd'));
+ if(tab==='obj')a.innerHTML=saveCard()+vObj(p);
+ if(tab==='plan'){a.innerHTML=vPlan(p,R);if(V3)init3d(p,R);else bindPlan();document.querySelectorAll('.sheet').forEach(sh=>{const inn=document.createElement('div');inn.className='sheetIn';[...sh.childNodes].forEach(n=>{if(!(n.classList&&n.classList.contains('grab')))inn.appendChild(n)});sh.appendChild(inn)})}
+ if(tab==='grp')a.innerHTML=vGrp(p,R);
+ if(tab==='rd'){a.innerHTML=vRd(R);bindBoard();document.querySelectorAll('.sheet').forEach(sh=>{const inn=document.createElement('div');inn.className='sheetIn';[...sh.childNodes].forEach(n=>{if(!(n.classList&&n.classList.contains('grab')))inn.appendChild(n)});sh.appendChild(inn)})}
+ if(tab==='sm')a.innerHTML=vSm(p,R);
+ if(tab==='db')a.innerHTML=vDb();
+ sv();
+ const ls=$('#langSel');if(ls)ls.value=LANG;trNode(document.body);document.title=trS('Электрощит — расчёт');
+}
+function setOT(t){const p=P();p.ot=t;if(t!=='home'){if((p.H||2.7)<3)p.H=t==='hall'?6:4;const S=supOf(p);if(S.br<=25)S.br=t==='hall'?100:63}else{if(p.H>3.5)p.H=2.7}render()}
+function vObj(p){ensure(p);
+ let h=`<div class="card"><div class="row" style="margin-bottom:8px"><span class="mut">Тип объекта</span>${Object.entries(OT).map(([k,v])=>`<button class="b${(p.ot||'home')===k?' p':''}" onclick="setOT('${k}')">${v}</button>`).join('')}</div><div class="row"><input style="flex:1" value="${esc(p.name)}" onchange="P().name=this.value;render()">
+ <button class="b" onclick="delProject()">Удалить</button></div>
+ <div class="row" style="margin-top:8px"><span class="mut">Дом, м:</span> <input type="number" step="0.1" value="${p.W}" onchange="P().W=+this.value;render()"> × <input type="number" step="0.1" value="${p.L}" onchange="P().L=+this.value;render()">
+ <span class="mut">потолок</span> <input type="number" step="0.1" value="${p.H||2.7}" onchange="P().H=+this.value;render()"></div></div>`;
+ p.rooms.forEach((r,i)=>{
+  h+=`<div class="card"><div class="row"><input style="flex:1;font-weight:600" value="${esc(r.n)}" onchange="P().rooms[${i}].n=this.value;render()">
+  <input type="number" step="0.1" value="${r.w}" onchange="P().rooms[${i}].w=+this.value;render()"> × <input type="number" step="0.1" value="${r.l}" onchange="P().rooms[${i}].l=+this.value;render()"> м
+  <button class="x" onclick="P().rooms.splice(${i},1);render()">✕</button></div>
+  <div class="row mut" style="margin:4px 0">${(r.w*r.l).toFixed(1)} м² · <select onchange="P().rooms[${i}].f=+this.value;P().rooms[${i}].x=null;render()">${p.floors.map((fl,f)=>`<option value="${f}" ${f===r.f?'selected':''}>${esc(fl.n)}</option>`).join('')}</select><select onchange="P().rooms[${i}].rt=this.value;render()">${Object.entries(ROUTE).map(([k,v])=>`<option value="${k}" ${(r.rt||'wceil')===k?'selected':''}>${v}</option>`).join('')}</select> <span>высота</span><input type="number" step="0.05" value="${r.h||p.H||2.7}" onchange="P().rooms[${i}].h=+this.value;render()">${/лестн/i.test(r.n)?` <label><input type="checkbox" ${r.dn?'checked':''} onchange="P().rooms[${i}].dn=this.checked;render()"> вниз</label>`:''}</div>`;
+  h+=devRows(i)+`</div>`;
+ });
+ h+=`<div class="card row"><select id="newRoom">${(p.ot&&p.ot!=='home'?ROOMS_C:ROOMS).map(r=>`<option>${r}</option>`).join('')}</select><button class="b p" onclick="addRoom()">＋ Комната</button></div>`;
+ return h;
+}
+function devRows(i){const r=P().rooms[i];const row=(t,c)=>{const D=DEV[t];const ded=D.k==='d1'||D.k==='d3';const cf=devCfg(r,t);
+  return `<div class="dev" style="flex-wrap:wrap"><span>${D.n}</span><div class="cnt"><button onclick="chg(${i},'${t}',-1)">−</button><b style="min-width:20px;text-align:center">${c}</b><button onclick="chg(${i},'${t}',1)">+</button></div>
+  ${ded&&c&&!D.fix?`<div class="row" style="width:100%;justify-content:flex-end;gap:4px"><span class="mut">кабель</span>${cabStrip(cf.cab,cf.br,D.kw,`setCfg(${i},'${t}','cab','%V')`,true)}${(()=>{const ev=brEval(cf.br,cf.cab,D.kw,D.br||'B16',cf.cab[0]==='5','d');return `${brStrip(cf.br,b=>brEval(b+(cf.cab[0]==='5'?'/3':''),cf.cab,D.kw,D.br||'B16',cf.cab[0]==='5','d'),`setCfg(${i},'${t}','br','%V')`)}${ev.warn?`<span style="color:#d63c31;font-size:12px;width:100%;text-align:right">⚠ ${ev.warn}</span>`:''}`})()}<span class="mut">${cf.cab[0]==='5'?'3-фазн.':'1-фазн.'}</span></div>`:''}</div>`};
+ let h=row('zas',r.d.zas||0)+row('vyp',r.d.vyp||0);
+ Object.entries(r.d).forEach(([t,c])=>{if(t!=='zas'&&t!=='vyp')h+=row(t,c)});
+ h+=`<div class="row" style="margin-top:8px"><select id="ad${i}"><option value="">Выбрать прибор…</option>${Object.entries(DEV).filter(([k])=>k!=='zas'&&k!=='vyp').map(([k,v])=>`<option value="${k}">${v.n}${v.k==='d1'||v.k==='d3'?' — своя линия':''}</option>`).join('')}</select><button class="b" onclick="const v=$('#ad${i}').value;if(v)chg(${i},v,1)">＋</button></div>`;
+ if((r.d.vyp6||0)===1)h+=`<p class="mut" style="color:var(--org)">Проходных выключателей должно быть минимум 2 — на разных стенах. Между ними считается CYKY-O 3×1,5.</p>`;
+ return h}
+function setCfg(i,t,k,v){const r=P().rooms[i];r.cfg=r.cfg||{};r.cfg[t]=Object.assign(devCfg(r,t),r.cfg[t]||{},{[k]:v});render()}
+function chg(i,t,d){const r=P().rooms[i];r.d=r.d||{};r.d[t]=(r.d[t]||0)+d;if(r.d[t]<=0)delete r.d[t];render()}
+function addRoom(){addRoomF($('#newRoom').value,curF)}
+const COL={zas:'#1d9e75',sv:'#e07b00',d1:'#1d9e75',d3:'#d63c31',nz:'#7a4cc9'};
+function sym(q,col,kk){const D=DEV[q.t];const k=kk||D.k;
+ const LB=t=>`<text x="7" y="-5" font-size="7" fill="${col}" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(t)}</text>`;
+ if(k==='zas')return `<circle r="5" fill="${col}" stroke="${col}" stroke-width="2"/>${q.nm?LB(q.nm):q.t==='zas2'?`<text x="7" y="-5" font-size="7" fill="${col}" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="2.5">2×</text>`:''}`;
+ if(k==='nz')return `<rect x="-7" y="-5" width="14" height="10" rx="2" fill="#fff" stroke="${col}" stroke-width="2"/><text y="3" font-size="6.5" font-weight="700" text-anchor="middle" fill="${col}">${q.t==='exitl'?'EXIT':'A'}</text>${q.nm?LB(q.nm):''}`;
+ if(q.t==='hbay')return `<circle r="7" fill="#fff" stroke="${col}" stroke-width="2"/><circle r="3" fill="${col}"/>${q.nm?LB(q.nm):''}`;
+ if(q.t==='svetlo')return `<circle r="7" fill="#fff" stroke="${col}" stroke-width="2"/><path d="M-5 -5L5 5M5 -5L-5 5" stroke="${col}" stroke-width="1.5"/>${q.nm?LB(q.nm):''}`;
+ if(q.t==='led')return `<rect x="-22" y="-3" width="44" height="6" fill="#fff" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+ if(q.t==='ventWC')return `<circle r="6" fill="#fff" stroke="${col}" stroke-width="1.5"/><text y="3" font-size="7" text-anchor="middle" fill="${col}">V</text>`;
+ if(k==='sw')return `<rect x="-5" y="-5" width="10" height="10" fill="${q.t==='pir'?'#ffe3b3':'#fff'}" stroke="${col}" stroke-width="2"/>${q.t==='vyp6'||q.t==='vyp7'?`<text y="3" font-size="7" text-anchor="middle" fill="${col}" font-weight="700">${q.t==='vyp6'?6:7}</text>`:''}${q.nm?LB(q.nm):''}`;
+ return `<circle r="5" fill="${col}" stroke="${col}" stroke-width="2"/><text x="7" y="-5" font-size="7" fill="${col}" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(q.nm||ABBR[q.t]||'')}${k==='d3'?' 3f':''}</text>`}
+const KC={zas:'zas',sw:'sv',sv:'sv',d1:'d1',d3:'d3',nz:'nz'};
+let SC=60,PAD=20;
+let curF=0,mode='walls',VB=null,selR=null,FS=false,selD=null,SHMIN=false;
+const NRM=[[0,1],[-1,0],[0,-1],[1,0]];
+function opSvg(r,o){const [t0,t1]=opT(r,o);const a=perimPt(r,t0),b=perimPt(r,t1);const X=v=>PAD+v*SC;const ax=X(r.x+a[0]),ay=X(r.y+a[1]),bx=X(r.x+b[0]),by=X(r.y+b[1]);const n=NRM[o.wall];const L=Math.hypot(bx-ax,by-ay);
+ let g=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#fff" stroke-width="6"/>`;
+ if(o.t==='door'){const lx=ax+n[0]*L,ly=ay+n[1]*L;const sw=(n[0]*L*(by-ay)-n[1]*L*(bx-ax))>0?1:0;g+=`<line x1="${ax}" y1="${ay}" x2="${lx}" y2="${ly}" stroke="#555" stroke-width="2"/><path d="M${lx} ${ly} A${L} ${L} 0 0 ${sw} ${bx} ${by}" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="3 2"/>`}
+ else g+=`<line x1="${ax+n[0]*3}" y1="${ay+n[1]*3}" x2="${bx+n[0]*3}" y2="${by+n[1]*3}" stroke="#3b8bd9" stroke-width="1.5"/><line x1="${ax-n[0]*3}" y1="${ay-n[1]*3}" x2="${bx-n[0]*3}" y2="${by-n[1]*3}" stroke="#3b8bd9" stroke-width="1.5"/>`;
+ const mx=(ax+bx)/2+n[0]*12,my=(ay+by)/2+n[1]*12;g+=`<text x="${mx}" y="${my+3}" font-size="8" fill="#777" text-anchor="middle" pointer-events="none">${o.w}×${o.h}${o.t==='win'?' / '+o.sill:''}</text>`;
+ g+=`<line data-h="op" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="transparent" stroke-width="22" style="cursor:grab"/>`;return g}
+function zoomBtn(k){const s=$('#plan');const v=s.viewBox.baseVal;const cx=v.x+v.width/2,cy=v.y+v.height/2;VB=[cx-v.width*k/2,cy-v.height*k/2,v.width*k,v.height*k].map(n=>+n.toFixed(1));s.setAttribute('viewBox',VB.join(' '))}
+const STT={straight:'Прямая',L:'Г-образная',U:'П-образная',spiral:'Винтовая'};
+function stairsSvg(x,y,w,l,tp,dn){let o='<g pointer-events="none">';const L=(x1,y1,x2,y2,c='#888',sw=1,mk='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${sw}" ${mk}/>`;const ar='marker-end="url(#ar)"';
+ const st=0.28*SC;tp=tp||'straight';
+ if(tp==='spiral'){const cx=x+w/2,cy=y+l/2,R=Math.min(w,l)/2-4;const n=12;o+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#888"/><circle cx="${cx}" cy="${cy}" r="${Math.max(4,R*0.12)}" fill="#888"/>`;
+  for(let k=0;k<n;k++){const a=k/n*2*Math.PI;o+=L(cx+Math.cos(a)*R*0.12,cy+Math.sin(a)*R*0.12,cx+Math.cos(a)*R,cy+Math.sin(a)*R)}
+  const r2=R*0.62;o+=`<path d="M${cx+r2} ${cy} A${r2} ${r2} 0 1 ${dn?0:1} ${cx} ${cy-r2}" fill="none" stroke="#555" stroke-width="2" ${ar}/>`}
+ else if(tp==='L'){const a=Math.min(w,l)*0.45;// first flight along bottom (left→right), landing corner bottom-right, second up right side
+  for(let xx=x+st;xx<x+w-a;xx+=st)o+=L(xx,y+l-a,xx,y+l);for(let yy=y+l-a-st;yy>y;yy-=st)o+=L(x+w-a,yy,x+w,yy);
+  o+=L(x,y+l-a,x+w-a,y+l-a,'#555',1)+L(x+w-a,y,x+w-a,y+l-a,'#555',1)+`<rect x="${x+w-a}" y="${y+l-a}" width="${a}" height="${a}" fill="none" stroke="#555"/>`;
+  o+=`<path d="M${x+6} ${y+l-a/2} H${x+w-a/2} V${y+8}" fill="none" stroke="#555" stroke-width="2" ${ar}/>`}
+ else if(tp==='U'){const hw=w/2,a=Math.min(l*0.3,hw);for(let yy=y+l-st;yy>y+a;yy-=st){o+=L(x,yy,x+hw,yy)+L(x+hw,yy,x+w,yy)}
+  o+=L(x+hw,y+a,x+hw,y+l,'#555',2)+`<rect x="${x}" y="${y}" width="${w}" height="${a}" fill="none" stroke="#555"/>`;
+  o+=`<path d="M${x+hw/2} ${y+l-6} V${y+a/2} H${x+hw*1.5} V${y+l-8}" fill="none" stroke="#555" stroke-width="2" ${ar}/>`}
+ else{const hor=w>=l;const n=Math.max(4,Math.round(Math.max(w,l)/st));for(let k=1;k<n;k++)o+=hor?L(x+w*k/n,y,x+w*k/n,y+l):L(x,y+l*k/n,x+w,y+l*k/n);
+  o+=hor?L(x+6,y+l/2,x+w-8,y+l/2,'#555',2,ar):L(x+w/2,y+l-6,x+w/2,y+8,'#555',2,ar)}
+ return o+'</g>'}
+let viewR='auto',delAsk=null,V3=false;
+function delRoom(i){const p=P();p.rooms.splice(i,1);p.rooms.forEach(r=>Object.values(r.dv||{}).forEach(o=>{if(o.from&&o.from!=='RD'){const k=+o.from.split(':')[0];if(k===i)delete o.from;else if(k>i)o.from=(k-1)+':'+o.from.split(':')[1]}}));delAsk=null;selD=null;selR=null;viewR='auto';render()}
+function goRoom(i){V3=false;viewR=i;selD=null;selR=i===null?null:i;VB=null;render()}
+function vPlan(p,R){
+ ensure(p);if(V3)return v3dHtml(p,R);if(curF>=p.floors.length)curF=0;
+ const fr=p.rooms.map((r,i)=>i).filter(i=>p.rooms[i].f===curF);
+ if(viewR==='auto'||(viewR!==null&&(!p.rooms[viewR]||p.rooms[viewR].f!==curF)))viewR=fr.length?fr[0]:null;
+ const RV=viewR!==null;if(RV)selR=viewR;
+ const ed=RV||mode==='walls';
+ const rs=R.lay.rects.filter(rc=>rc.f===curF&&(!RV||rc.i===viewR));
+ let x0=0,y0=0,maxX,maxY;
+ if(RV){const r=p.rooms[viewR];x0=r.x-0.6;y0=r.y-0.6;maxX=r.x+r.w+0.6;maxY=r.y+r.l+0.6}
+ else{const bg=p.floors[curF].bg;maxX=Math.max(p.W||6,...rs.map(r=>r.x+r.w),bg&&bg.src?(bg.x||0)+bg.wm:0)+3;maxY=Math.max(p.L||5,...rs.map(r=>r.y+r.l),bg&&bg.src?(bg.y||0)+bg.wm*bg.ar:0)+2}
+ const X=v=>PAD+v*SC;const vx=X(x0)-PAD,vy=X(y0)-PAD,w=(maxX-x0)*SC+PAD*2,h=(maxY-y0)*SC+PAD*2;
+ let s=`<div class="card" id="planCard"><div class="row" style="margin-bottom:6px">${p.floors.map((fl,f)=>`<button class="b${f===curF?' p':''}" onclick="curF=${f};V3=false;viewR='auto';selD=null;VB=null;render()">${esc(fl.n)}</button>`).join('')}
+ <button class="b hideFs" onclick="addFloor(1)">＋ этаж</button><button class="b hideFs" onclick="addFloor(0)">＋ подвал</button></div>
+ <div class="row" style="margin-bottom:6px">${fr.map(i=>`<span class="rtab${viewR===i?' on':''}"><button class="b${viewR===i?' p':''}" onclick="goRoom(${i})">${esc(p.rooms[i].n)}</button><button class="rx" title="Удалить" onclick="delAsk=${i};render()">✕</button></span>`).join('')}<button class="b" onclick="addRoomF('Комната');goRoom(P().rooms.length-1)">＋ помещение</button><button class="b${!RV?' p':''}" onclick="goRoom(null)">Весь этаж</button><button class="b" onclick="V3=true;selD=null;render()">🏠 Весь дом 3D</button></div>
+ ${RV?'':`<div class="row" style="margin-bottom:6px"><button class="b${mode==='walls'?' p':''}" onclick="mode='walls';render()">Стены / комнаты</button><button class="b${mode==='dev'?' p':''}" onclick="mode='dev';render()">Приборы</button></div>`}
+ <div class="row" style="margin-bottom:6px"><button class="b" onclick="zoomBtn(0.6)">🔍＋</button><button class="b" onclick="zoomBtn(1/0.6)">🔍−</button><button class="b" onclick="VB=null;render()">⤢ Весь вид</button><button class="b p" onclick="FS=!FS;render()">${FS?'✕ Свернуть':'⛶ На весь экран'}</button></div>
+ ${delAsk!=null&&p.rooms[delAsk]?`<div class="card" style="border-color:#d63c31;margin:4px 0 8px"><b>Удалить «${esc(p.rooms[delAsk].n)}» вместе со всеми приборами, дверьми и окнами?</b><div class="row" style="margin-top:8px"><button class="b" style="background:#d63c31;color:#fff;border-color:#d63c31" onclick="delRoom(${delAsk})">Да, удалить</button><button class="b" onclick="delAsk=null;render()">Отмена</button></div></div>`:''}
+ <svg id="plan" data-fw="${w}" data-fh="${h}" viewBox="${(VB||[vx,vy,w,h]).join(' ')}" style="width:100%;height:min(70vh,${Math.round(h/w*100)}vw);display:block;background:#fff;border-radius:8px;touch-action:none;user-select:none;border:1px solid var(--bd)">
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#555" stroke-width="2"/></marker>
+ <pattern id="gr" width="${SC/2}" height="${SC/2}" patternUnits="userSpaceOnUse" x="${PAD}" y="${PAD}"><path d="M${SC/2} 0H0V${SC/2}" fill="none" stroke="#eee"/></pattern></defs>
+ <rect id="bgr" x="${vx-w}" y="${vy-h}" width="${w*3}" height="${h*3}" fill="#fff"/><rect x="${vx}" y="${vy}" width="${w}" height="${h}" fill="url(#gr)" pointer-events="none"/>`;
+ {const bg=p.floors[curF].bg;if(bg&&bg.src&&SHOWBG)s+=`<image href="${bg.src}" x="${X(bg.x||0)}" y="${X(bg.y||0)}" width="${bg.wm*SC}" height="${bg.wm*bg.ar*SC}" opacity="${bg.op??0.45}" preserveAspectRatio="none" pointer-events="none"/>`}
+ rs.forEach(rc=>{const r=p.rooms[rc.i];const st=/лестн|schod/i.test(r.n);const sel=selR===rc.i&&ed&&!RV;
+  s+=`<g class="room" data-ri="${rc.i}"><rect class="rb" data-h="${RV?'':'m'}" x="${X(rc.x)}" y="${X(rc.y)}" width="${rc.w*SC}" height="${rc.l*SC}" fill="${st?'#f0eee8':'#fafaf8'}" stroke="${sel?'#1f6feb':'#333'}" stroke-width="${sel?5:RV?4:3}" style="${ed&&!RV?'cursor:move':''}"/>`;
+  if(st)s+=stairsSvg(X(rc.x),X(rc.y),rc.w*SC,rc.l*SC,r.stt,r.dn);
+  if(!RV)s+=`<text x="${X(rc.x)+6}" y="${X(rc.y)+rc.l*SC/2-4}" font-size="12" fill="#888" font-weight="600" pointer-events="none">${esc(r.n)}${st?(r.dn?' ▼ вниз':' ▲ вверх'):''}</text><text x="${X(rc.x)+6}" y="${X(rc.y)+rc.l*SC/2+10}" font-size="10" fill="#aaa" pointer-events="none">${rc.w.toFixed(2)} × ${rc.l.toFixed(2)} × ${(r.h||p.H||2.7).toFixed(2)} м</text>`;
+  else s+=`<text x="${X(rc.x+rc.w/2)}" y="${X(rc.y)-14}" font-size="13" fill="#555" text-anchor="middle" pointer-events="none">${rc.w.toFixed(2)} м</text><text x="${X(rc.x)-14}" y="${X(rc.y+rc.l/2)}" font-size="13" fill="#555" text-anchor="middle" transform="rotate(-90 ${X(rc.x)-14} ${X(rc.y+rc.l/2)})" pointer-events="none">${rc.l.toFixed(2)} м</text>`;
+  s+=`</g>`});
+ if(ed)rs.filter(rc=>rc.i===selR).forEach(rc=>{s+=`<g class="hd" data-ri="${rc.i}"><rect x="${X(rc.x+rc.w)-2.5}" y="${X(rc.y+rc.l/2)-18}" width="5" height="36" rx="2.5" fill="#1f6feb" pointer-events="none"/><rect data-h="r" x="${X(rc.x+rc.w)-12}" y="${X(rc.y+rc.l/2)-22}" width="24" height="44" fill="transparent" style="cursor:ew-resize"/><rect x="${X(rc.x+rc.w/2)-18}" y="${X(rc.y+rc.l)-2.5}" width="36" height="5" rx="2.5" fill="#1f6feb" pointer-events="none"/><rect data-h="b" x="${X(rc.x+rc.w/2)-22}" y="${X(rc.y+rc.l)-12}" width="44" height="24" fill="transparent" style="cursor:ns-resize"/><circle cx="${X(rc.x+rc.w)}" cy="${X(rc.y+rc.l)}" r="5" fill="#1f6feb" stroke="#fff" stroke-width="1.5" pointer-events="none"/><circle data-h="rb" cx="${X(rc.x+rc.w)}" cy="${X(rc.y+rc.l)}" r="14" fill="transparent" style="cursor:nwse-resize"/></g>`});
+ rs.forEach(rc=>{const r=p.rooms[rc.i];(r.op||[]).forEach((o,oi)=>{s+=`<g class="op" data-ri="${rc.i}" data-oi="${oi}" ${ed?'':'pointer-events="none"'}>${opSvg(r,o)}</g>`})});
+ const op=ed&&!RV?0.6:1;
+ const selC=selD?R.circ.find(c=>c.list.some(q=>q.id===selD)):null;const selQ=selD?R.pts.find(q=>q.id===selD):null;const roomOnly=selQ&&selC&&selC.kind==='sv'&&selC.list.length>1;
+ R.circ.forEach((c,n)=>{if(!c.segs)return;const o=(n%5)*2-4;const hlC=c===selC;let dA='',dB='';
+  c.segs.forEach(sg=>{if(sg.f!==curF||(RV&&sg.ri!==viewR))return;const d=sg.pts.map((q,k)=>(k?'L':'M')+(X(q[0])+o)+' '+(X(q[1])+o)).join(' ');
+   if(hlC&&(!roomOnly||sg.ri===selQ.ri))dB+=d;else dA+=d});
+  if(dA)s+=`<path d="${dA}" fill="none" stroke="${COL[c.kind]}" stroke-width="1.5" stroke-dasharray="4 3" opacity="${hlC?.6:selC?.2:.75*op}" pointer-events="none"/>`;
+  if(dB)s+=`<path d="${dB}" fill="none" stroke="${COL[c.kind]}" stroke-width="3.5" opacity="1" pointer-events="none"/>`});
+ const rdR=rdRoom(p);
+ rs.forEach(rc=>{if(rc.i===rdR)return;const E=entryNode(p,rc.i);const fd=feedDist(p,rc.i);
+  s+=`<g class="ent" data-ri="${rc.i}"><circle cx="${X(E.x)}" cy="${X(E.y)}" r="9" fill="#222"/><path d="M${X(E.x)-4} ${X(E.y)-4}L${X(E.x)+4} ${X(E.y)}L${X(E.x)-4} ${X(E.y)+4}" fill="none" stroke="#fff" stroke-width="2"/>${(()=>{const rr=p.rooms[rc.i];const ex=E.rx<=0.01?-12:E.rx>=rr.w-0.01?12:0,ey=E.ry<=0.01?-14:E.ry>=rr.l-0.01?22:0;const an=ex<0?"end":ex>0?"start":"middle";return `<text x="${X(E.x)+ex}" y="${X(E.y)+(ey||4)}" text-anchor="${an}" font-size="10" fill="#222" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="3">от щита ${fd} м</text>`})()}<circle data-h="ent" cx="${X(E.x)}" cy="${X(E.y)}" r="16" fill="transparent" style="cursor:grab"/></g>`});
+ R.pts.filter(q=>q.f===curF&&(!RV||q.ri===viewR)).forEach(q=>{let kk=KC[DEV[q.t].k];if(kk==='d1'||kk==='d3')kk=devCfg(p.rooms[q.ri],q.t).cab[0]==='5'?'d3':DEV[q.t].light?'sv':'d1';const col=COL[kk];s+=`<g class="drg" data-ri="${q.ri}" data-k="${q.key}" transform="translate(${X(q.x)} ${X(q.y)})" style="cursor:grab;opacity:${op}"><circle r="14" fill="${q.id===selD?'rgba(31,111,235,.25)':'transparent'}"/>${sym(q,col,DEV[q.t].k==='sw'||DEV[q.t].k==='zas'||DEV[q.t].k==='sv'?null:kk)}</g>`});
+ {const sp=supPts(p);if(sp&&sp.f===curF&&(!RV||rdR===viewR)){const L=supOf(p).len;const txt=L>0?`ввод с улицы ${L} м`:'ввод с улицы: укажи длину';
+  s+=`<g pointer-events="none"><polyline points="${X(sp.a[0])},${X(sp.a[1])} ${X(sp.b[0])},${X(sp.a[1])} ${X(sp.b[0])},${X(sp.b[1])} ${X(sp.c[0])},${X(sp.c[1])}" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><line x1="${X(sp.b[0])}" y1="${X(sp.b[1])}" x2="${X(sp.c[0])}" y2="${X(sp.c[1])}" stroke="#fff" stroke-width="3" stroke-dasharray="3 6"/>
+  <text x="${X(sp.c[0])+sp.n[0]*6}" y="${X(sp.c[1])+(sp.n[1]>0?16:sp.n[1]<0?-8:4)}" text-anchor="${sp.n[0]>0?'start':sp.n[0]<0?'end':'middle'}" font-size="11" font-weight="700" fill="${L>0?'#111':'#d63c31'}" paint-order="stroke" stroke="#fff" stroke-width="3">${txt}</text></g>
+  <circle data-h="sup" cx="${X(sp.b[0])}" cy="${X(sp.b[1])}" r="16" fill="transparent" style="cursor:grab"/>`}}
+ if(p.rd.f===curF&&(!RV||rdR===viewR))s+=`<g class="drg" data-k="RD" transform="translate(${X(p.rd.x)} ${X(p.rd.y)})" style="cursor:grab"><rect x="-15" y="-10" width="30" height="20" fill="#222"/><text y="4" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">RD</text></g>`;
+ s+=`</svg>`;
+ const fl=p.floors[curF];if(selD)s+=devPanel(p,R);const sr=!selD&&selR!=null&&p.rooms[selR]&&p.rooms[selR].f===curF&&ed?p.rooms[selR]:null;
+ if(sr){const i=selR;const rin=rdR===i;s+=`<div class="card sheet${SHMIN?' min':''}" id="roomCard" style="margin-top:10px;border-color:var(--ac)">${FS?`<div class="grab shHead" onpointerdown="grabD(event)" onpointerup="grabU(event)"><span>${SHMIN?'open':'close'}</span></div>`:''}<div class="row shHead"><input style="flex:1;font-weight:600" value="${esc(sr.n)}" onchange="P().rooms[${i}].n=this.value;render()">${RV?'':`<button class="x" onclick="selR=null;render()">✕</button>`}</div>
+  <div class="row" style="margin-top:6px"><span class="mut">Размер</span><input type="number" step="0.05" value="${sr.w}" onchange="P().rooms[${i}].w=+this.value;render()">×<input type="number" step="0.05" value="${sr.l}" onchange="P().rooms[${i}].l=+this.value;render()"><span class="mut">потолок</span><input type="number" step="0.05" value="${sr.h||p.H||2.7}" onchange="P().rooms[${i}].h=+this.value;render()"><span class="mut">м</span></div>
+  ${/лестн|schod/i.test(sr.n)?`<div class="row" style="margin-top:6px"><span class="mut">Лестница</span><select onchange="P().rooms[${i}].stt=this.value;render()">${Object.entries(STT).map(([k,v])=>`<option value="${k}" ${(sr.stt||'straight')===k?'selected':''}>${v}</option>`).join('')}</select><label><input type="checkbox" ${sr.dn?'checked':''} onchange="P().rooms[${i}].dn=this.checked;render()"> вниз</label></div>`:''}
+  <div class="row" style="margin-top:6px"><span class="mut">Трасса</span><select onchange="P().rooms[${i}].rt=this.value;render()">${Object.entries(ROUTE).map(([k,v])=>`<option value="${k}" ${(sr.rt||'wceil')===k?'selected':''}>${v}</option>`).join('')}</select>${sr.rt==='tray'?`<span class="mut">высота лотка</span><input type="number" step="0.1" value="${sr.th||Math.max(2.2,(sr.h||p.H||2.7)-0.5)}" onchange="P().rooms[${i}].th=+this.value;render()"><span class="mut">м</span>`:''}</div>
+  <div class="row" style="margin-top:6px">${rin?`<b>Щит RD в этом помещении</b> <span class="mut">— тяни его на плане</span></div><div class="row" style="margin-top:6px"><span class="mut">Ввод с улицы (от ЭМ-щита)</span><input type="number" step="0.5" value="${supOf(p).len??''}" placeholder="м" onchange="supOf(P()).len=this.value===''?null:+this.value;render()"><span class="mut">м · кабель и автомат — во вкладке «Щит»</span>`:`<span class="mut">До щита</span><input type="number" step="0.5" placeholder="${autoDist(p,i)}" value="${sr.dist!=null&&sr.dist!==''?sr.dist:''}" onchange="P().rooms[${i}].dist=this.value===''?null:+this.value;render()"><span class="mut">м ${sr.dist!=null&&sr.dist!==''?'(вручную)':'(авто ≈ '+autoDist(p,i)+' м — впиши своё)'}</span><button class="b" onclick="rdHere(${i})">Щит сюда</button>`}</div>
+  <div class="row" style="margin-top:6px"><button class="b" onclick="addOp(${i},'door')">＋ дверь</button><button class="b" onclick="addOp(${i},'win')">＋ окно</button><button class="b" onclick="delAsk=${i};render();scrollTo(0,0)">Удалить помещение</button></div>
+  ${(sr.op||[]).map((o,oi)=>`<div class="dev"><span>${o.t==='door'?'Дверь':'Окно'}</span><span class="mut">ш</span><input type="number" step="0.05" value="${o.w}" onchange="P().rooms[${i}].op[${oi}].w=+this.value;render()"><span class="mut">в</span><input type="number" step="0.05" value="${o.h}" onchange="P().rooms[${i}].op[${oi}].h=+this.value;render()">${o.t==='win'?`<span class="mut">низ</span><input type="number" step="0.05" value="${o.sill}" onchange="P().rooms[${i}].op[${oi}].sill=+this.value;render()">`:''}<button class="x" onclick="P().rooms[${i}].op.splice(${oi},1);render()">✕</button></div>`).join('')}
+  <div style="margin-top:10px;font-weight:600">Приборы</div>${devRows(i)}
+  <p class="mut">Чёрный кружок со стрелкой — где кабель от щита входит в помещение, тяни его по стене. Дверь/окно тоже тяни по стене. Нажми на прибор — его настройки.</p></div>`}
+ if(!RV)s+=bgPanel(p);
+ s+=`<div class="hideFs"><div class="leg"><span><i style="background:${COL.sv}"></i>свет</span><span><i style="background:${COL.d1}"></i>розетки и приборы 230 В</span><span><i style="background:${COL.d3}"></i>400 В</span><span><i style="background:${COL.nz}"></i>аварийный свет</span></div>
+ <p class="mut">${RV?'':(mode==='walls'?'Здесь расставляешь помещения относительно друг друга (не обязательно). Тяни комнату, синие ручки — размер.':'Тяни приборы и щит RD.')} <span id="mt">Кабель всего по дому: ${R.circ.reduce((a,c)=>a+c.len,0)} м</span></p>
+ <div class="row"><input value="${esc(fl.n)}" style="width:110px" onchange="P().floors[curF].n=this.value;render()">${p.floors.length>1?`<button class="b" onclick="delFloor()">Удалить этаж</button>`:''}<button class="b" onclick="addRoomF('Лестница');goRoom(P().rooms.length-1)">＋ лестница</button></div></div></div>`;
+ return s;
+}
+let gY=null;function grabD(e){gY=e.clientY;e.target.setPointerCapture&&e.target.setPointerCapture(e.pointerId)}
+function grabU(e){const dy=gY==null?0:e.clientY-gY;gY=null;if(dy>25)SHMIN=true;else if(dy<-25)SHMIN=false;else SHMIN=!SHMIN;render()}
+function setLine(t,key,k,v){const p=P();const o=t==='g'?(p.lines=p.lines||{}):(p.lineDef=p.lineDef||{});o[key]=Object.assign({},o[key]||{},{[k]:v});render()}
+
+// ---------- 3D ----------
+function v3dHtml(p,R){return `<div class="card" id="planCard"><div class="row" style="margin-bottom:6px"><button class="b p">🏠 Весь дом 3D</button>${p.floors.map((fl,f)=>`<button class="b" onclick="curF=${f};V3=false;viewR='auto';render()">${esc(fl.n)}</button>`).join('')}<button class="b" onclick="F3=(F3+1)%3;render()">${['Стены: контур','Стены: полупрозрачные','Стены: скрыть'][F3]}</button><button class="b p" onclick="FS=!FS;render()">${FS?'✕ Свернуть':'⛶ На весь экран'}</button></div>
+ <div id="v3d" style="position:relative;width:100%;height:min(75vh,110vw);border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:#f4f3ef;touch-action:none"><div id="v3msg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888">Загружаю 3D…</div></div>
+ ${(()=>{const r=SEL3!=null?p.rooms[SEL3]:null;if(!r)return `<p class="mut" style="margin:6px 0">Нажми на пол помещения — выберешь его, потом тяни пальцем, чтобы сдвинуть.</p>`;
+  const below=p.rooms.map((o,i)=>[o,i]).filter(([o])=>o.f===r.f-1);
+  return `<div class="card sheet" id="sel3" style="margin-top:8px;border-color:var(--ac)"><div class="row shHead" style="flex-wrap:nowrap"><b style="flex:1">${esc(r.n)} · ${esc(p.floors[r.f].n)}</b><button class="x" onclick="SEL3=null;render()">✕</button></div>
+  <div class="row" style="margin-top:6px"><span class="mut">Сдвиг 10 см:</span><button class="b" onclick="mv3(-0.1,0)">←</button><button class="b" onclick="mv3(0.1,0)">→</button><button class="b" onclick="mv3(0,-0.1)">↑</button><button class="b" onclick="mv3(0,0.1)">↓</button><span class="mut">x ${r.x.toFixed(2)} · y ${r.y.toFixed(2)}</span></div>
+  ${below.length?`<div class="row" style="margin-top:6px"><span class="mut">Поставить над:</span>${below.map(([o,i])=>`<button class="b" onclick="over3(${i})">${esc(o.n)}</button>`).join('')}</div>`:''}</div>`})()}
+ <div class="hideFs"><p class="mut">Один палец — вращать, два пальца или колёсико — приблизить, двойное нажатие — вернуть вид. Нажми на пол помещения — выберешь и сможешь тянуть. Нажми на этаж или помещение вверху, чтобы редактировать. <span id="mt">Кабель всего по дому: ${R.circ.reduce((a,c)=>a+c.len,0)} м</span></p>
+ <div class="leg"><span><i style="background:${COL.d1}"></i>розетки и приборы 230 В</span><span><i style="background:${COL.sv}"></i>свет</span><span><i style="background:${COL.d3}"></i>400 В</span><span><i style="background:#222"></i>щит RD и подводы</span></div></div></div>`}
+let F3=0,TH=null,CAM3={az:-0.8,el:0.6,d:null},SEL3=null;
+function snap3(p,i,x,y){const r=p.rooms[i];const T=0.25;const sn=v=>Math.round(v/0.05)*0.05;x=sn(x);y=sn(y);
+ p.rooms.forEach((o,k)=>{if(k===i)return;[[o.x,0],[o.x+o.w,0],[o.x,r.w],[o.x+o.w,r.w]].forEach(([c,d])=>{if(Math.abs(x+d-c)<T)x=c-d});[[o.y,0],[o.y+o.l,0],[o.y,r.l],[o.y+o.l,r.l]].forEach(([c,d])=>{if(Math.abs(y+d-c)<T)y=c-d})});return[+x.toFixed(2),+y.toFixed(2)]}
+function mv3(dx,dy){const r=P().rooms[SEL3];r.x=+(r.x+dx).toFixed(2);r.y=+(r.y+dy).toFixed(2);render()}
+function over3(i){const r=P().rooms[SEL3],o=P().rooms[i];r.x=o.x;r.y=o.y;render()}
+function loadThree(cb){if(window.THREE)return cb();if(TH){TH.push(cb);return}TH=[cb];const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';sc.onload=()=>{TH.forEach(f=>f());TH=null};sc.onerror=()=>{const m=$('#v3msg');if(m)m.textContent='Не удалось загрузить 3D'};document.head.appendChild(sc)}
+function init3d(p,R){loadThree(()=>{const box=$('#v3d');if(!box)return;const m=$('#v3msg');if(m)m.remove();
+ const T=THREE,H=p.H||2.7,FH=H+0.35;const fy=f=>f*FH;
+ const W=box.clientWidth,Hh=box.clientHeight;if(window.RR3){try{RR3.dispose();RR3.forceContextLoss()}catch(e){}}const rr=new T.WebGLRenderer({antialias:true});window.RR3=rr;rr.setPixelRatio(Math.min(2,devicePixelRatio||1));rr.setSize(W,Hh);rr.setClearColor(0xf4f3ef);box.appendChild(rr.domElement);
+ const sc=new T.Scene();sc.add(new T.AmbientLight(0xffffff,0.75));const dl=new T.DirectionalLight(0xffffff,0.5);dl.position.set(5,10,7);sc.add(dl);
+ const cam=new T.PerspectiveCamera(45,W/Hh,0.1,500);
+ const col=c=>new T.Color(c);const LM=(c,o=1)=>new T.LineBasicMaterial({color:c,transparent:o<1,opacity:o});
+ const line=(pts,c,o,G)=>{const g=new T.BufferGeometry().setFromPoints(pts.map(a=>new T.Vector3(a[0],a[1],a[2])));(G||sc).add(new T.Line(g,LM(c,o)))};
+ let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];const ext=(x,y,z)=>{mn=[Math.min(mn[0],x),Math.min(mn[1],y),Math.min(mn[2],z)];mx=[Math.max(mx[0],x),Math.max(mx[1],y),Math.max(mx[2],z)]};
+ const label=(txt,x,y,z,sz=0.35,c='#333',G)=>{txt=trS(txt);const cv=document.createElement('canvas');const cx=cv.getContext('2d');cx.font='bold 48px system-ui';const w=cx.measureText(txt).width+20;cv.width=w;cv.height=64;cx.font='bold 48px system-ui';cx.fillStyle='rgba(255,255,255,.75)';cx.fillRect(0,0,w,64);cx.fillStyle=c;cx.fillText(txt,10,48);const tx=new T.CanvasTexture(cv);const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false}));sp.scale.set(sz*w/64,sz,1);sp.position.set(x,y,z);sp.renderOrder=10;(G||sc).add(sp)};
+ const RG=p.rooms.map(()=>{const g=new T.Group();sc.add(g);return g});const slabs=[];
+ p.rooms.forEach((r,i)=>{const h=r.h||H,y0=fy(r.f);ext(r.x,y0,r.y);ext(r.x+r.w,y0+h,r.y+r.l);const G=RG[i];const add=o=>G.add(o);
+  const fl=new T.Mesh(new T.BoxGeometry(r.w,0.06,r.l),new T.MeshLambertMaterial({color:/лестн/i.test(r.n)?0xd8d4c8:0xe9e7e0,transparent:r.f>0,opacity:r.f>0?0.55:1,depthWrite:r.f===0}));fl.position.set(r.x+r.w/2,y0-0.03,r.y+r.l/2);fl.userData.ri=i;slabs.push(fl);add(fl);
+  if(F3<2){const bx=new T.BoxGeometry(r.w,h,r.l);const sel=SEL3===i;const ed=new T.LineSegments(new T.EdgesGeometry(bx),LM(sel?0x1f6feb:0x333333,F3===0?0.9:0.5));ed.position.set(r.x+r.w/2,y0+h/2,r.y+r.l/2);add(ed);
+   if(F3===1){const wm=new T.Mesh(bx,new T.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.18,side:T.DoubleSide,depthWrite:false}));wm.position.copy(ed.position);add(wm)}}
+  if(SEL3===i&&F3===2){const ed=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(r.w,h,r.l)),LM(0x1f6feb,1));ed.position.set(r.x+r.w/2,y0+h/2,r.y+r.l/2);add(ed)}
+  (r.op||[]).forEach(o=>{const [t0,t1]=opT(r,o);const a=perimPt(r,t0),b=perimPt(r,t1);const sill=o.t==='door'?0:o.sill;const c=o.t==='door'?0x9b6b3d:0x3b8bd9;
+   const P4=[[a[0],sill],[b[0],sill],[b[0],sill+o.h],[a[0],sill+o.h]];const q=[[a,sill],[b,sill],[b,sill+o.h],[a,sill+o.h],[a,sill]];line(q.map(([pp,hh])=>[r.x+pp[0],y0+hh,r.y+pp[1]]),c,1,G)});
+  label(r.n,r.x+r.w/2,y0+0.25,r.y+r.l/2,0.32,SEL3===i?'#1f6feb':'#333',G)});
+ p.floors.forEach((fl,f)=>{const rs=p.rooms.filter(r=>r.f===f);if(!rs.length)return;label(fl.n,Math.min(...rs.map(r=>r.x))-0.6,fy(f)+0.5,Math.min(...rs.map(r=>r.y)),0.45,'#1f6feb')});
+ const KCOL=q=>{let kk=KC[DEV[q.t].k];if(kk==='d1'||kk==='d3')kk=devCfg(p.rooms[q.ri],q.t).cab[0]==='5'?'d3':DEV[q.t].light?'sv':'d1';return COL[kk]};
+ const sg=new T.SphereGeometry(0.08,12,8);
+ R.pts.forEach(q=>{const mm=new T.Mesh(DEV[q.t].k==='sw'?new T.BoxGeometry(0.13,0.13,0.05):sg,new T.MeshLambertMaterial({color:col(KCOL(q))}));mm.position.set(q.x,fy(q.f)+q.h,q.y);RG[q.ri].add(mm)});
+ R.circ.forEach(c=>{const cc=col(COL[c.kind]);(c.segs||[]).forEach(s=>{const r=p.rooms[s.ri];if(!r)return;const hr=fy(r.f)+routeH(r,H);const pts=s.pts.map(a=>[a[0],hr,a[1]]);line(pts,cc,0.9,RG[s.ri]);
+   const q=R.pts.find(o=>o.id===s.to);if(q)line([[q.x,hr,q.y],[q.x,fy(q.f)+q.h,q.y]],cc,0.9,RG[s.ri]);
+   if(s.feed){const E=entryNode(p,s.ri);const rd=p.rd;line([[rd.x,fy(rd.f)+1.5,rd.y],[rd.x,hr,rd.y],[E.x,hr,E.y]],0x222222,0.35)}})});
+ {const sp=supPts(p);if(sp){const y=fy(sp.f)+1.5;const pts=[[sp.a[0],y,sp.a[1]],[sp.b[0],y,sp.a[1]],[sp.b[0],y,sp.b[1]],[sp.c[0],y,sp.c[1]]];for(let k=0;k<3;k++){const A=new T.Vector3(...pts[k]),B=new T.Vector3(...pts[k+1]);const L=A.distanceTo(B);if(L<0.01)continue;const cy=new T.Mesh(new T.CylinderGeometry(0.045,0.045,L,8),new T.MeshLambertMaterial({color:0x111111}));cy.position.copy(A.clone().add(B).multiplyScalar(0.5));cy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.clone().sub(A).normalize());sc.add(cy)}
+  const S=supOf(p);label(S.len>0?`ввод с улицы ${S.len} м`:'ввод: укажи длину',sp.c[0],y+0.3,sp.c[1],0.3,S.len>0?'#111':'#d63c31')}}
+ const rd=p.rd;const rb=new T.Mesh(new T.BoxGeometry(0.5,0.6,0.15),new T.MeshLambertMaterial({color:0x222222}));rb.position.set(rd.x,fy(rd.f)+1.5,rd.y);sc.add(rb);label('RD',rd.x,fy(rd.f)+2.0,rd.y,0.35,'#000');
+ window._c3={cam,slabs};const ctr=new T.Vector3((mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2);const rad=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2],4);if(!CAM3.d)CAM3.d=rad*2.5;
+ let rq=0;const draw=()=>{rq=0;const e=CAM3.el,a=CAM3.az,d=CAM3.d;cam.position.set(ctr.x+d*Math.cos(e)*Math.cos(a),ctr.y+d*Math.sin(e),ctr.z+d*Math.cos(e)*Math.sin(a));cam.lookAt(ctr);rr.render(sc,cam)};const upd=()=>{if(!rq)rq=requestAnimationFrame(draw)};draw();
+ const cv=rr.domElement;cv.style.touchAction='none';const P2=new Map();let pd=null,last=0;
+ const rc=new T.Raycaster();const hit=e=>{const b=cv.getBoundingClientRect();rc.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);const h=rc.intersectObjects(slabs);return h.length?h[0]:null};
+ let drag=null,down=null,wasPinch=false;
+ cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];const ht=hit(e);if(ht&&ht.object.userData.ri===SEL3&&P2.size===0){const r=p.rooms[SEL3];drag={pl:new T.Plane(new T.Vector3(0,1,0),-fy(r.f)),s:ht.point.clone(),o:[r.x,r.y],n:null}}
+  P2.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);if(P2.size===1)wasPinch=false;if(P2.size===2){wasPinch=true;if(drag&&RG[SEL3])RG[SEL3].position.set(0,0,0);drag=null;const[a,b]=[...P2.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ cv.addEventListener('pointermove',e=>{if(!P2.has(e.pointerId))return;const o=P2.get(e.pointerId);P2.set(e.pointerId,[e.clientX,e.clientY]);
+  if(drag&&P2.size===1){const b=cv.getBoundingClientRect();rc.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);const v=new T.Vector3();if(rc.ray.intersectPlane(drag.pl,v)){const n=snap3(p,SEL3,drag.o[0]+v.x-drag.s.x,drag.o[1]+v.z-drag.s.z);drag.n=n;RG[SEL3].position.set(n[0]-drag.o[0],0,n[1]-drag.o[1]);upd()}return}
+  if(P2.size===2){drag=null;const[a,b]=[...P2.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd){CAM3.d=Math.min(rad*6,Math.max(1.5,CAM3.d*pd/d))}pd=d;upd();return}
+  CAM3.az+=(e.clientX-o[0])*0.01;CAM3.el=Math.min(1.5,Math.max(-0.2,CAM3.el+(e.clientY-o[1])*0.01));upd()});
+ const up=e=>{P2.delete(e.pointerId);if(P2.size<2)pd=null;
+  if(drag){const n=drag.n;drag=null;if(n){const r=p.rooms[SEL3];r.x=n[0];r.y=n[1];render();return}}
+  if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8&&P2.size===0&&!wasPinch){const t=Date.now();if(t-last<320){last=0;CAM3={az:-0.8,el:0.6,d:rad*2.5};upd();down=null;return}last=t;const ht=hit(e);const ni=ht?ht.object.userData.ri:null;if(ni!==SEL3){SEL3=ni;render()}}down=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('wheel',e=>{e.preventDefault();CAM3.d=Math.min(rad*6,Math.max(1.5,CAM3.d*(e.deltaY>0?1.1:0.9)));upd()},{passive:false});
+ new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;rr.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();upd()}).observe(box);
+})}
+let SHOWBG=true;
+function bgPanel(p){const bg=p.floors[curF].bg;return `<div class="card hideFs" style="margin-top:10px"><b>Подложка плана (PDF или фото)</b>
+ <div class="mut">Загрузи план этажа — помещения рисуешь поверх него по размеру.</div>
+ <div class="row" style="margin-top:6px"><input type="file" accept=".pdf,application/pdf,image/*" onchange="bgLoad(this.files[0])"><span class="mut">масштаб PDF</span><select id="bgsc">${[50,100,200].map(v=>`<option value="${v}" ${v===100?'selected':''}>1:${v}</option>`).join('')}</select><span class="mut">стр.</span><input id="bgpg" type="number" value="1" min="1" style="width:56px"></div>
+ <div id="bgmsg" class="mut"></div>
+ ${bg&&bg.src?`<div class="row" style="margin-top:6px"><span class="mut">ширина</span><input type="number" step="0.1" value="${bg.wm}" onchange="P().floors[curF].bg.wm=+this.value;render()"><span class="mut">м · сдвиг x</span><input type="number" step="0.1" value="${bg.x||0}" onchange="P().floors[curF].bg.x=+this.value;render()"><span class="mut">y</span><input type="number" step="0.1" value="${bg.y||0}" onchange="P().floors[curF].bg.y=+this.value;render()"></div>
+ <div class="row" style="margin-top:6px"><span class="mut">прозрачность</span><input type="range" min="0.1" max="1" step="0.05" value="${bg.op??0.45}" oninput="P().floors[curF].bg.op=+this.value;const im=document.querySelector('#plan image');if(im)im.setAttribute('opacity',this.value)" onchange="render()"><button class="b" onclick="SHOWBG=!SHOWBG;render()">${SHOWBG?'Скрыть':'Показать'}</button><button class="b" onclick="delete P().floors[curF].bg;render()">Удалить подложку</button></div>
+ <div class="mut">Проверь масштаб: размер помещения на подложке должен совпасть с сеткой (клетка 0,5 м). Если нет — поправь «ширину».</div>`:''}</div>`}
+function loadScr(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function bgLoad(f){if(!f)return;const msg=t=>{const m=$('#bgmsg');if(m)m.textContent=t};const scale=+($('#bgsc')||{value:100}).value,pgN=+($('#bgpg')||{value:1}).value||1;
+ try{let cv,wm;
+  if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){msg('Загружаю PDF…');const V='3.11.174';await loadScr(`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${V}/pdf.worker.min.js`);await loadScr(`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${V}/pdf.min.js`);
+   const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${V}/pdf.worker.min.js`;
+   const doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;const pg=await doc.getPage(Math.min(pgN,doc.numPages));const vp1=pg.getViewport({scale:1});
+   const k=Math.min(3,2400/vp1.width);const vp=pg.getViewport({scale:k});cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+   await pg.render({canvasContext:cx,viewport:vp}).promise;wm=vp1.width/72*0.0254*scale}
+  else{msg('Загружаю фото…');const im=new Image();im.src=URL.createObjectURL(f);await im.decode();const k=Math.min(1,2400/im.width);cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);wm=20}
+  const src=cv.toDataURL('image/jpeg',0.7);P().floors[curF].bg={src,wm:+wm.toFixed(2),ar:cv.height/cv.width,x:0,y:0,op:0.45};SHOWBG=true;VB=null;render();
+  try{localStorage.setItem('rd_projects',JSON.stringify(S))}catch(e){msg('Подложка показана, но слишком большая для сохранения в браузере — после перезагрузки её не будет.')}
+ }catch(e){msg('Не удалось загрузить: '+(e&&e.message||e))}}
+function rdHere(i){const r=P().rooms[i];P().rd={f:r.f,x:+(r.x+r.w-0.3).toFixed(2),y:+(r.y+0.3).toFixed(2)};render()}
+function addFloor(up){const p=P();ensure(p);if(up){p.floors.push({n:(p.floors.length+1)+' этаж'});curF=p.floors.length-1}else{p.floors.unshift({n:'Подвал'});p.rooms.forEach(r=>r.f++);p.rd.f++;curF=0}render()}
+function delFloor(){const p=P();p.rooms=p.rooms.filter(r=>r.f!==curF);p.rooms.forEach(r=>{if(r.f>curF)r.f--});p.floors.splice(curF,1);if(p.rd.f===curF)p.rd=null;else if(p.rd.f>curF)p.rd.f--;curF=0;render()}
+function roomDef(n,ot){if(/Лестн/.test(n))return{w:1.2,l:3,d:{svetlo:1,vyp6:2}};
+ if(/Торгов/.test(n))return{w:12,l:10,d:{hbay:8,zas:6,nouz:3,exitl:2,kasa:1,clona:1,vyveska:1}};
+ if(/Склад/.test(n))return{w:8,l:6,d:{hbay:4,zas:2,nouz:1,exitl:1,vyp:1}};
+ if(/Zázemí|подсоб/.test(n))return{w:3,l:3,d:{svetlo:1,vyp:1,zas:3}};
+ if(/Кабинет/.test(n))return{w:3.5,l:3,d:{svetlo:2,vyp:1,zas2:3}};
+ if(/Техн/.test(n))return{w:3,l:3,d:{svetlo:1,vyp:1,zas:1,vzt3:1}};
+ if(/Цех|зал/.test(n)&&ot!=='home')return{w:20,l:15,d:{hbay:12,zas:6,cee16:2,nouz:4,exitl:2}};
+ if(/Раздев/.test(n))return{w:3,l:3,d:{svetlo:1,vyp:1,zas:1}};
+ if(/Кух/.test(n))return ot==='home'?{w:3,l:3,d:{zas:2,zas2:3,vyp:1,svetlo:1,svetloD:1,sporak:1,trouba:1,digestor:1,lednice:1,mycka:1}}:{w:3,l:3,d:{zas2:3,vyp:1,svetlo:1,lednice:1,mikro:1}};
+ if(/WC|Ванн/.test(n))return{w:2,l:2,d:{svetlo:1,vyp:1,ventWC:1}};
+ return{w:3,l:3,d:{zas:2,svetlo:1,vyp:1}}}
+function addRoomF(n,f){const p=P();ensure(p);f=f==null?curF:f;const rs=p.rooms.filter(r=>r.f===f);const x=rs.length?Math.max(...rs.map(r=>r.x+r.w)):0;
+ const D=roomDef(n,p.ot||'home');const r={n,w:D.w,l:D.l,f,x,y:0,d:Object.assign({},D.d)};if(p.ot&&p.ot!=='home'&&!/WC|Кабинет|Раздев|Кух/.test(n))r.rt='tray';p.rooms.push(r);render()}
+function addOp(i,t){const r=P().rooms[i];r.op=r.op||[];r.op.push(t==='door'?{t,wall:2,off:0.2,w:0.8,h:2.0,sill:0}:{t,wall:0,off:Math.max(0,r.w/2-0.6),w:1.2,h:1.5,sill:0.9});render()}
+function takeOut(r,t,j){const last=r.d[t]-1;r.pos=r.pos||{};r.dv=r.dv||{};const a=t+'_'+j,b=t+'_'+last;const out={pos:r.pos[a],dv:r.dv[a]};
+ if(j!==last){if(r.pos[b])r.pos[a]=r.pos[b];else delete r.pos[a];if(r.dv[b])r.dv[a]=r.dv[b];else delete r.dv[a]}
+ delete r.pos[b];delete r.dv[b];r.d[t]--;if(r.d[t]<=0)delete r.d[t];return out}
+function setDv(ri,key,k,v){const r=P().rooms[ri];r.dv=r.dv||{};const o=r.dv[key]=r.dv[key]||{};if(v===''||v==null)delete o[k];else o[k]=v;render()}
+function lineSel(ri,key,v){const p=P();const R=calc(p);
+ if(v==='auto')return setDv(ri,key,'grp','');
+ const used=new Set();p.rooms.forEach(r=>Object.values(r.dv||{}).forEach(o=>o.grp&&used.add(o.grp)));const nl=()=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c=>!used.has(c));
+ if(v==='new')return setDv(ri,key,'grp',nl());
+ if(v.startsWith('g:'))return setDv(ri,key,'grp',v.slice(2));
+ if(v.startsWith('c:')){const c=R.circ.find(c=>c.id===v.slice(2));const L=nl();c.list.forEach(q=>{const r=p.rooms[q.ri];r.dv=r.dv||{};(r.dv[q.key]=r.dv[q.key]||{}).grp=L});return setDv(ri,key,'grp',L)}}
+function delDev(ri,key){const r=P().rooms[ri];const t=key.replace(/_\d+$/,''),j=+key.match(/_(\d+)$/)[1];takeOut(r,t,j);selD=null;render()}
+function devName(p,q){return (q.nm||((q.t==='zas'?'Розетка':DEV[q.t].n)+' '+(q.j+1)))+' — '+p.rooms[q.ri].n}
+function rdPanel(p,R){const S=supOf(p);return `<div class="card sheet${SHMIN?' min':''}" id="devCard" style="border-color:var(--ac)"><div class="grab shHead" onpointerdown="grabD(event)" onpointerup="grabU(event)"><span>${SHMIN?'open':'close'}</span></div><div class="row shHead" style="flex-wrap:nowrap"><b style="flex:1">Щит RD</b><button class="x" onclick="selD=null;render()">✕</button></div>
+ <div class="mut" style="margin-top:4px">${R.circ.length} линий · щит ${R.size} мод. (занято ~${R.mods}) · УЗО: ${R.nRcd} шт.</div>
+ <div class="row" style="margin-top:6px"><span class="mut">Ввод с улицы</span><input type="number" step="0.5" value="${S.len??''}" placeholder="м" onchange="supOf(P()).len=this.value===''?null:+this.value;render()"><span class="mut">м · ${CABS[S.cab]} · 3×${S.br} A</span></div>
+ <div class="row" style="margin-top:6px"><button class="b" onclick="selD=null;tab='rd';render();scrollTo(0,0)">Открыть щит</button><button class="b" onclick="selD=null;tab='grp';render();scrollTo(0,0)">Все линии</button></div>
+ <p class="mut">Тяни щит по плану. Точку, где кабель с улицы выходит из дома, тяни по стене (толстая чёрная линия).</p></div>`}
+function devPanel(p,R){if(selD==='RD')return rdPanel(p,R);const q=R.pts.find(o=>o.id===selD);if(!q){selD=null;return''}const D=DEV[q.t],k=D.k,r=p.rooms[q.ri];
+ const c=R.circ.find(c=>c.list.includes(q));const kids=R.pts.filter(o=>o.par===q.id);const grpK=k==='zas'?'zas':'sv';
+ const same=R.circ.filter(o=>(k==='zas'?o.kind==='zas':k==='nz'?o.kind==='nz':o.kind==='sv'));
+ let h=`<div class="card sheet${SHMIN?' min':''}" id="devCard" style="margin-top:10px;border-color:var(--ac)"><div class="grab shHead" onpointerdown="grabD(event)" onpointerup="grabU(event)"><span>${SHMIN?'open':'close'}</span></div><div class="row shHead" style="flex-wrap:nowrap"><input style="flex:1;min-width:0;font-weight:600" value="${esc(q.nm||((q.t==='zas'?'Розетка':D.n)+' '+(q.j+1)))}" onchange="setDv(${q.ri},'${q.key}','name',this.value.trim())"><span class="mut">${esc(r.n)}</span><button class="x" onclick="selD=null;SHMIN=false;render()">✕</button></div>
+ ${c?`<div class="mut" style="margin:4px 0">Линия <b style="color:${COL[c.kind]}">${c.id}</b> · ${c.br} · ${CAB[c.cab]} · ${c.len} м</div>`:''}`;
+ if(k==='zas'||k==='sv'||k==='sw'||k==='nz'){
+  h+=`<div class="row" style="margin-top:6px"><span class="mut">Линия</span><select onchange="lineSel(${q.ri},'${q.key}',this.value)"><option value="auto" ${!q.grp?'selected':''}>Авто</option>${same.map(o=>`<option value="${o.grp?'g:'+o.grp:'c:'+o.id}" ${q.grp&&o.grp===q.grp?'selected':''}>${o.id} ${esc(o.label)}</option>`).join('')}<option value="new">＋ Новая линия</option></select></div>
+  <div class="row" style="margin-top:6px"><span class="mut">Питание от</span><select onchange="setDv(${q.ri},'${q.key}','from',this.value)"><option value="" ${!q.from?'selected':''}>Авто (ближайший)</option><option value="RD" ${q.from==='RD'?'selected':''}>Щит RD</option>${c?c.list.filter(o=>o!==q&&(k==='zas'||(k==='sw'?DEV[o.t].k==='sw':o.ri===q.ri))).map(o=>`<option value="${o.id}" ${q.from===o.id?'selected':''}>${esc(devName(p,o))}</option>`).join(''):''}</select></div>
+  ${c?(()=>{const ev=cEval(c);const tgt=c.grp?`'g','${c.grp}'`:`'d','${c.lk}'`;return `<div class="row" style="margin-top:6px"><span class="mut">Кабель линии</span>${cabStrip(c.cab,c.br,0,`setLine(${tgt},'cab','%V')`,false)}<span class="mut">автомат: ${ev.txt}${c.grp?'':' · для всех авто-линий «'+esc(c.label)+'»'}</span>${brStrip(c.br,b=>brEval(b,c.cab,0,c.kind==='zas'?'B16':'B10',false,c.kind),`setLine(${tgt},'br','%V')`)}${ev.warn?`<span style="color:#d63c31;font-size:12px;width:100%">⚠ ${ev.warn}</span>`:''}</div>`})():''}
+  <div class="mut" style="margin-top:6px">Сейчас идёт от: <b>${q.par==='RD'?'щита RD':esc(devName(p,R.pts.find(o=>o.id===q.par)||q))}</b> · ${k==='sw'?'включает':'дальше'}: ${kids.length?kids.map(o=>esc(devName(p,o))).join(', '):'<b>конечная на линии</b>'}</div>`}
+ else{const cf=devCfg(r,q.t);h+=`<div class="row" style="margin-top:6px"><span class="mut">Кабель</span>${cabStrip(cf.cab,cf.br,D.kw,`setCfg(${q.ri},'${q.t}','cab','%V')`,true)}${(()=>{const ev=brEval(cf.br,cf.cab,D.kw,D.br||'B16',cf.cab[0]==='5','d');return `<span class="mut">своя линия от щита · ${ev.txt}</span>${brStrip(cf.br,b=>brEval(b,cf.cab,D.kw,D.br||'B16',cf.cab[0]==='5','d'),`setCfg(${q.ri},'${q.t}','br','%V')`)}${ev.warn?`<span style="color:#d63c31;font-size:12px;width:100%">⚠ ${ev.warn}</span>`:''}`})()}</div>`}
+ h+=`<div class="row" style="margin-top:6px"><span class="mut">Высота от пола, м</span><input type="number" step="0.05" value="${+q.h.toFixed(2)}" onchange="setDv(${q.ri},'${q.key}','h',this.value===''?'':+this.value)"><button class="b" onclick="delDev(${q.ri},'${q.key}')">Удалить</button></div></div>`;
+ return h}
+function resetPos(){P().rooms.forEach(r=>r.pos={});render()}
+function bindPlan(){const svg=$('#plan');if(!svg)return;let g=null,rm=null,pan=null,opd=null,g0=null,ent=null,supd=false;const ptrs=new Map();let pinch=null;
+ const vbA=()=>{if(VB&&raf)return VB.slice();const v=svg.viewBox.baseVal;return[v.x,v.y,v.width,v.height]};
+ let raf=0;const setVB=a=>{const fw=+svg.dataset.fw;const asp=svg.viewBox.baseVal.height/svg.viewBox.baseVal.width;a[2]=Math.min(Math.max(a[2],fw*0.08),fw*2);a[3]=a[2]*asp;VB=a.map(n=>+n.toFixed(1));if(!raf)raf=requestAnimationFrame(()=>{raf=0;svg.setAttribute('viewBox',VB.join(' '))})};
+ svg.addEventListener('wheel',e=>{e.preventDefault();const q=pt(e);const k=e.deltaY>0?1.15:1/1.15;const v=vbA();setVB([q.x-(q.x-v[0])*k,q.y-(q.y-v[1])*k,v[2]*k,v[3]*k])},{passive:false});
+ svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){g=null;rm=null;pan=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),v:vbA(),c:pt({clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2})};render2();return}
+  if(e.target.id==='bgr'||(e.target.closest('.room')&&(mode==='dev'||viewR!==null)&&!(e.target.dataset&&e.target.dataset.h))){pan={x:e.clientX,y:e.clientY,v:vbA(),k:vbA()[2]/svg.clientWidth};svg.setPointerCapture(e.pointerId);return}},true);
+ function render2(){svg.querySelectorAll('.hd').forEach(x=>x.style.opacity=1)}
+ svg.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const k=pinch.d/Math.max(10,Math.hypot(a.x-b.x,a.y-b.y));const v=pinch.v,c=pinch.c;setVB([c.x-(c.x-v[0])*k,c.y-(c.y-v[1])*k,v[2]*k,v[3]*k]);e.stopImmediatePropagation();return}
+  if(pan){setVB([pan.v[0]-(e.clientX-pan.x)*pan.k,pan.v[1]-(e.clientY-pan.y)*pan.k,pan.v[2],pan.v[3]]);e.stopImmediatePropagation()}},true);
+ const endP=e=>{ptrs.delete(e.pointerId);if(pinch&&ptrs.size===1){pinch=null;const [r]=[...ptrs.values()];pan={x:r.x,y:r.y,v:vbA(),k:vbA()[2]/svg.clientWidth};e.stopImmediatePropagation();return}if(ptrs.size<2)pinch=null;if(pan&&ptrs.size===0){pan=null;e.stopImmediatePropagation()}else if(pan)e.stopImmediatePropagation()};
+ svg.addEventListener('pointerup',endP,true);svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;pan=null;g=null;rm=null;render()});
+ const pt=e=>{const m=svg.getScreenCTM().inverse();const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(m)};
+ const toM=v=>(v-PAD)/SC;
+ svg.addEventListener('pointerdown',e=>{if(pinch||pan)return;
+  g=e.target.closest('.drg');if(g){g0={x:e.clientX,y:e.clientY,mv:false};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(mode==='dev'&&viewR===null)return;
+  const h=e.target.dataset&&e.target.dataset.h;
+  if(h==='sup'){supd=true;svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(h==='ent'){const gg=e.target.closest('.ent');ent={g:gg,ri:+gg.dataset.ri};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(h==='op'){const gg=e.target.closest('.op');opd={g:gg,ri:+gg.dataset.ri,oi:+gg.dataset.oi};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+  const own=e.target.closest('.room,.hd');if(!h||!own)return;const grp=svg.querySelector(`.room[data-ri="${own.dataset.ri}"]`);const hd=svg.querySelector(`.hd[data-ri="${own.dataset.ri}"]`);if(hd)hd.style.opacity=.3;
+  const r=P().rooms[+grp.dataset.ri];const q=pt(e);rm={g:grp,h,r,sx:toM(q.x),sy:toM(q.y),o:{x:r.x,y:r.y,w:r.w,l:r.l}};svg.setPointerCapture(e.pointerId);e.preventDefault()});
+ function projOp(r,o,x,y){const dd=[Math.abs(y),Math.abs(r.w-x),Math.abs(r.l-y),Math.abs(x)];const m=dd.indexOf(Math.min(...dd));o.wall=m;const along=m===0?x:m===1?y:m===2?r.w-x:r.l-y;const wl=m%2?r.l:r.w;o.off=+Math.min(Math.max(along-o.w/2,0),Math.max(0,wl-o.w)).toFixed(2)}
+ function snapRoom(n){const p=P();const others=p.rooms.filter(o=>o!==rm.r&&o.f===rm.r.f);const T=0.25;
+  const sn=v=>Math.round(v/0.05)*0.05;
+  if(rm.h==='m'){n.x=sn(n.x);n.y=sn(n.y);
+   others.forEach(o=>{[[o.x,0],[o.x+o.w,0],[o.x,n.w],[o.x+o.w,n.w]].forEach(([c,d])=>{if(Math.abs(n.x+d-c)<T)n.x=c-d});
+    [[o.y,0],[o.y+o.l,0],[o.y,n.l],[o.y+o.l,n.l]].forEach(([c,d])=>{if(Math.abs(n.y+d-c)<T)n.y=c-d})});
+   n.x=Math.max(0,n.x);n.y=Math.max(0,n.y)}
+  else{n.w=sn(n.w);n.l=sn(n.l);others.forEach(o=>{[o.x,o.x+o.w].forEach(c=>{if(Math.abs(n.x+n.w-c)<T&&rm.h!=='b')n.w=c-n.x});[o.y,o.y+o.l].forEach(c=>{if(Math.abs(n.y+n.l-c)<T&&rm.h!=='r')n.l=c-n.y})});
+   n.w=Math.max(0.6,n.w);n.l=Math.max(0.6,n.l)}
+  return n}
+ function calcRoom(e){const q=pt(e);const dx=toM(q.x)-rm.sx,dy=toM(q.y)-rm.sy;const o=rm.o;let n={...o};
+  if(rm.h==='m'){n.x=o.x+dx;n.y=o.y+dy}if(rm.h==='r'||rm.h==='rb')n.w=o.w+dx;if(rm.h==='b'||rm.h==='rb')n.l=o.l+dy;return snapRoom(n)}
+ svg.addEventListener('pointermove',e=>{
+  if(g){if(!g0.mv&&Math.hypot(e.clientX-g0.x,e.clientY-g0.y)<14)return;g0.mv=true;const q=pt(e);g.setAttribute('transform',`translate(${q.x} ${q.y})`);return}
+  if(supd){const q=pt(e);const p=P();const ri=rdRoom(p);if(ri<0)return;const r=p.rooms[ri];const o={w:0};projOp(r,o,toM(q.x)-r.x,toM(q.y)-r.y);const pp=perimPt(r,[0,r.w,r.w+r.l,2*r.w+r.l][o.wall]+o.off);supOf(p).e=[+pp[0].toFixed(2),+pp[1].toFixed(2)];return}
+  if(ent){const q=pt(e);const r=P().rooms[ent.ri];const o={w:0};projOp(r,o,toM(q.x)-r.x,toM(q.y)-r.y);const pp=perimPt(r,[0,r.w,r.w+r.l,2*r.w+r.l][o.wall]+o.off);r.ent=[+pp[0].toFixed(2),+pp[1].toFixed(2)];const c=ent.g.querySelectorAll('circle');c.forEach(cc=>{cc.setAttribute('cx',PAD+(r.x+pp[0])*SC);cc.setAttribute('cy',PAD+(r.y+pp[1])*SC)});return}
+  if(opd){const q=pt(e);const r=P().rooms[opd.ri],o=r.op[opd.oi];projOp(r,o,toM(q.x)-r.x,toM(q.y)-r.y);opd.g.innerHTML=opSvg(r,o);return}
+  if(rm){const q0=pt(e);if(Math.abs(toM(q0.x)-rm.sx)+Math.abs(toM(q0.y)-rm.sy)>0.08)rm.mv=true;if(!rm.mv)return;const n=calcRoom(e);const rect=rm.g.querySelector('.rb');rect.setAttribute('x',PAD+n.x*SC);rect.setAttribute('y',PAD+n.y*SC);rect.setAttribute('width',n.w*SC);rect.setAttribute('height',n.l*SC);
+const t=rm.g.querySelectorAll('text');if(t[1])t[1].textContent=n.w.toFixed(2)+' × '+n.l.toFixed(2)+' м'}});
+ svg.addEventListener('pointerup',e=>{
+  if(supd){supd=false;render();return}
+  if(ent){ent=null;render();return}
+  if(opd){opd=null;render();return}
+  if(rm&&!rm.mv){selR=P().rooms.indexOf(rm.r);selD=null;rm=null;render();return}
+  if(rm){const n=calcRoom(e);Object.assign(rm.r,{x:+n.x.toFixed(2),y:+n.y.toFixed(2),w:+n.w.toFixed(2),l:+n.l.toFixed(2)});rm=null;render();return}
+  if(!g)return;const q=pt(e);const p=P();
+  if(!g0.mv){const k=g.dataset.k,ri=g.dataset.ri;selD=k==='RD'?'RD':ri+':'+k;selR=null;g=null;render();if(!FS){const el=document.querySelector(k==='RD'?'.drg[data-k="RD"]':`.drg[data-ri="${ri}"][data-k="${k}"]`);if(el){const t=el.getBoundingClientRect().top;if(t>innerHeight*0.42||t<60)scrollBy({top:t-innerHeight*0.25,behavior:'smooth'})}}return}
+  if(g.dataset.k==='RD'){p.rd={f:curF,x:+toM(q.x).toFixed(2),y:+toM(q.y).toFixed(2)};g=null;render();return}
+  let ri=+g.dataset.ri,r=p.rooms[ri];const mx=toM(q.x),my=toM(q.y);
+  const ni=p.rooms.findIndex(o=>o.f===curF&&mx>=o.x&&mx<=o.x+o.w&&my>=o.y&&my<=o.y+o.l);
+  if(ni>=0&&ni!==ri){const [t,j]=[g.dataset.k.replace(/_\d+$/,''),+g.dataset.k.match(/_(\d+)$/)[1]];const last=r.d[t]-1;r.pos=r.pos||{};
+   const mvd=takeOut(r,t,j);const nr=p.rooms[ni];nr.d[t]=(nr.d[t]||0)+1;if(mvd.dv&&(mvd.dv.h!=null||mvd.dv.name)){nr.dv=nr.dv||{};const o={};if(mvd.dv.h!=null)o.h=mvd.dv.h;if(mvd.dv.name)o.name=mvd.dv.name;nr.dv[t+'_'+(nr.d[t]-1)]=o}
+   if(r.cfg&&r.cfg[t]&&!(nr.cfg&&nr.cfg[t])){nr.cfg=nr.cfg||{};nr.cfg[t]=r.cfg[t]}
+   g.dataset.k=t+'_'+(nr.d[t]-1);ri=ni;r=nr}
+  let x=toM(q.x)-r.x,y=toM(q.y)-r.y;x=Math.min(Math.max(x,0),r.w);y=Math.min(Math.max(y,0),r.l);
+  if(/^zas/.test(g.dataset.k)){const dd=[y,r.w-x,r.l-y,x];const m=dd.indexOf(Math.min(...dd));if(m===0)y=0;if(m===1)x=r.w;if(m===2)y=r.l;if(m===3)x=0}
+  r.pos=r.pos||{};r.pos[g.dataset.k]=[+x.toFixed(2),+y.toFixed(2)];g=null;render()});
+}
+function vGrp(p,R){
+ let h=`<div class="card"><table><tr><th>Гр.</th><th>Что питает</th><th>Автомат</th><th>Кабель</th><th class="r">м</th><th class="r">кВт</th><th class="r">ΔU</th></tr>`;
+ R.circ.forEach(c=>{h+=`<tr><td><b style="color:${COL[c.kind]}">${c.id}</b></td><td>${esc(c.label)}${c.kind==='zas'||c.kind==='sv'?` <span class="mut">(${c.pts} т., ${c.rooms.map(i=>esc(p.rooms[i].n)).join(', ')})</span>`:''}</td><td>${(()=>{const ev=cEval(c);return `<span style="background:${ev.col};color:${ev.fg};border-radius:6px;padding:2px 6px;font-weight:600;white-space:nowrap">${c.br}</span>${ev.warn?`<div style="color:#d63c31;font-size:11px">⚠ ${ev.warn}</div>`:''}`})()}</td><td>${CAB[c.cab]}</td><td class="r">${c.len}</td><td class="r">${c.P.toFixed(2)}</td><td class="r"><span style="background:${duCol(c)};color:#fff;border-radius:6px;padding:1px 5px">${c.dU.toFixed(1)}%</span></td></tr>`});
+ h+=`</table><p class="mut">ΔU — падение напряжения до конца линии: свет до 3 %, остальное до 5 % (зелёный — с запасом, жёлтый — на грани, красный — нужен кабель толще или линия короче). Метраж = трасса по выбранному способу (потолок / пол / вдоль стен) + подъёмы и спуски до каждого прибора по высоте + переходы между этажами + 10 % запаса. Высоты: розетка 0,3 м (кухня 1,1), выключатель 1,2, свет — потолок. Розетки до 8 точек на группу (кухня до 4), свет до 16. Цвет автомата: зелёный — рекомендован, дальше к жёлтому — сильнее нужного, красный — слабый для нагрузки.</p></div>`;
+ return h;
+}
+let MODSEL=null;
+function rcdGroups(R){const g=[];R.BI.forEach(it=>{if(it.t==='RCD')g.push([]);else if(it.t==='BR'&&g.length)g[g.length-1].push(it.c)});return g}
+function modSpec(p,R,key){const S=supOf(p);const groups=rcdGroups(R);const pr=k=>`${kc(price(k).p)}`;let idx=null,IT=null;
+ if(key[0]==='I'){idx=+key.slice(1);IT=R.BI[idx];if(!IT)return'';key=IT.t==='GV'?'GV':IT.t==='SPD'?'SPD':IT.t==='RCD'?'RCD'+IT.g:IT.t==='BR'?IT.c.id:IT.t}
+ const mvb=idx==null?'':`<div class="row" style="margin-top:8px"><button class="b" onclick="boMove(${idx},-1)">◀ левее</button><button class="b" onclick="boMove(${idx},1)">правее ▶</button>${IT.t==='RBR'||IT.t==='BL'||IT.t==='EX'||(IT.t==='RCD'&&!R.BI.some(o=>o.t==='BR'&&o.g===IT.g))?`<button class="b" onclick="boDel(${idx})">Удалить</button>`:''}</div>`;
+ const L=(t,v)=>`<div class="dev" style="align-items:flex-start"><span class="mut" style="flex:0 0 38%">${t}</span><span style="flex:1">${v}</span></div>`;
+ const buy=(k,n=1)=>L('Что купить',`<b>${esc(k)}</b> — ${n} шт · ≈ ${pr(k)}/шт<br><span class="mut">K&amp;V Elektro, раздел «jističe / chrániče». Цена из вкладки «Цены».</span>`);
+ const wires=`<div class="mut" style="margin-top:6px">Цвета: коричневый / чёрный / серый — L1/L2/L3, синий — N, жёлто-зелёный — PE.</div>`;
+ const safe=`<div class="warn" style="margin-top:8px">Собирать при выключенном вводе. Перед включением — revize электриком с допуском.</div>`;
+ let t='',h='';
+ if(key==='RBR'){t='Автомат — резерв';h=`<div class="mut">Свободный автомат под будущую линию. Стоит под УЗО ${IT.g+1}${IT.g<0?' — <b style="color:#d63c31">нет УЗО!</b>':''}.</div>`+brStrip(IT.br||'B16',b=>brEval(b,'3x2.5',0,'B16',false,'zas'),`boSet(${idx},'br','%V')`)+`<label class="row" style="margin-top:6px"><input type="checkbox" ${IT.p3?'checked':''} onchange="boSet(${idx},'p3',this.checked)"> 3 полюса</label>`+buy(brName((IT.br||'B16')+(IT.p3?'/3':'')))}
+ else if(key==='EX'){const e=EXM[IT.x]||{};t=e.n;h=L('Что это',e.d)+buy(e.k)+L('Ширина',e.w+' мод.')+L('Где стоит',IT.g>=0?`под УЗО ${IT.g+1}`:'до УЗО (после ГВ)')+L('Подключение',e.c)}
+ else if(key==='BL'){t='Заглушка';h='<div class="mut">Пустое место на рейке, закрывается заглушкой.</div>'+buy('Заглушка 1 мод.')}
+ else if(key==='GV'){const A=gvA(p);t=`ГВ — главный выключатель 3P ${A}A`;h=L('Что это',`Рубильник на весь объект. Сам ничего не защищает, только отключает. Должен быть не меньше автомата у счётчика: ${A} А при ${S.br} А.`)+buy(`OEZ MSO-${A}-3 (главный выкл.)`)+L('Ширина','3 модуля')+L('Где стоит','Первый слева на верхней рейке.')
+  +L('Подключение',`<b>Сверху</b> — ввод ${esc(CABS[S.cab])}: L1, L2, L3. N и PE ввода в ГВ не идут — N на шину N, PE на шину PE.<br><b>Снизу</b> — фазы на SPD и УЗО.`)}
+ else if(key==='SPD'){t='SPD — защита от перенапряжения T1+T2';h=L('Что это','Ограничитель перенапряжения (молния, коммутационные скачки), отводит импульс в PE.')+buy('OEZ SVBC-12,5-3N-MZS (перенапр. T1+T2)')+L('Ширина','4 модуля')+L('Где стоит','Сразу после ГВ.')
+  +L('Подключение','<b>L1, L2, L3</b> — от нижних клемм ГВ, <b>N</b> — с шины N, <b>PE</b> — на шину PE проводом 16 мм².')+L('Важно','Провода к SPD как можно короче и без петель. Окошки: зелёное — исправно, красное — менять вставку.')}
+ else if(key.startsWith('RCD')){const gi=+key.slice(3);const g=groups[gi]||[];t=`УЗО ${gi+1} — 40A 30mA тип A`;h=L('Что это','Защита от утечки тока (удар током, пробой изоляции), отключает свои линии при 30 мА. Кнопка «T» — тест раз в полгода.')+buy('OEZ LFE-40-4-030A (УЗО тип A)')+L('Ширина','4 модуля')
+  +L('Какие линии под ним',g.map(c=>`<b>${c.id}</b> ${esc(c.label)}`).join('<br>')||'—')
+  +L('Подключение',`<b>Сверху</b> — L1, L2, L3 после ГВ и N с шины N.<br><b>Снизу</b> — фазы на гребёнку ${g.map(c=>c.id).join(', ')}; N снизу — на отдельный N-клеммник только для этих линий.`)
+  +L('Важно','N линий этого УЗО — только на N этого УЗО. Перепутаешь с другим УЗО или общей шиной — будет выбивать.')}
+ else if(key==='N'||key==='PE'){t=key==='N'?'Шина N':'Шина PE';h=L('Что это',key==='N'?'Нулевые проводники. При нескольких УЗО — отдельный N-клеммник на каждое УЗО.':'Защитные проводники: ввод, SPD, все линии, корпус щита (если металлический).')+buy('Клеммник N/PE',key==='N'?R.nRcd+1:1)
+  +L('Подключение',key==='N'?'Ввод (N) → общая N → верх каждого УЗО. Низ каждого УЗО → свой N-клеммник → N его линий.':`Ввод (PE) → шина PE. Сюда же SPD (16 мм²) и PE всех ${R.circ.length} линий.`)}
+ else{const c=R.circ.find(o=>o.id===key);if(!c)return'';const ev=cEval(c);const p3=/\/3/.test(c.br);const gi=groups.findIndex(g=>g.includes(c));const ce=cabEval(c.cab,c.br,c.list&&c.list.length===1?(DEV[c.list[0].t]||{}).kw:0,p3);
+  t=`${c.id} — ${c.rcbo?'дифавтомат':'автомат'} ${c.br.replace('/3',' (3P)')}${c.rcbo?' 30mA':''}`;
+  h=L('Что питает',`${esc(c.label)}${c.list&&!/ — /.test(c.label)?' · '+[...new Set(c.list.map(q=>p.rooms[q.ri].n))].map(esc).join(', '):''}`)
+  +L('Оценка',`<span style="background:${ev.col};color:${ev.fg};border-radius:6px;padding:1px 6px">${c.br}</span> ${ev.txt}${ev.warn?`<br><span style="color:#d63c31">⚠ ${ev.warn}</span>`:''}`)
+  +buy(c.rcbo?EXM.rcbo.k:brName(c.br))+L('Ширина',p3?'3 модуля':c.rcbo?'2 модуля':'1 модуль')+(p3?'':L('Дифавтомат',`<button class="b${c.rcbo?' p':''}" onclick="setRcbo('${c.sk}',${!c.rcbo})">${c.rcbo?'✓ дифавтомат — вернуть обычный':'Сделать дифавтоматом'}</button><br><span class="mut">Своя защита от утечки: можно ставить и без УЗО, N — из самого дифавтомата.</span>`))
+  +L('Кабель',`${esc(CAB[c.cab])}, ${c.len} м · <span style="background:${ce.col};color:${ce.fg};border-radius:6px;padding:1px 6px">${ce.txt}</span>`)
+  +L('Подключение',c.rcbo?`<b>Сверху</b> — фаза ${gi>=0?'с гребёнки под УЗО '+(gi+1):'от ГВ'} и N с шины ${gi>=0?'N'+(gi+1):'N общ.'}.<br><b>Снизу</b> — L и N прямо в кабель линии, <b>PE</b> — на шину PE.`:`<b>Сверху</b> — гребёнка под УЗО ${gi+1}.<br><b>Снизу</b> — ${p3?'L1/L2/L3':'L'} кабеля линии.<br><b>N</b> кабеля — на N-клеммник УЗО ${gi+1}, <b>PE</b> — на шину PE.`)
+  +L('Подпиши',`«${c.id} ${esc(c.label)}»`)}
+ return `<div class="card sheet${SHMIN?' min':''}" id="devCard" style="border-color:var(--ac)"><div class="grab shHead" onpointerdown="grabD(event)" onpointerup="grabU(event)"><span>${SHMIN?'open':'close'}</span></div><div class="row shHead" style="flex-wrap:nowrap"><b style="flex:1">${t}</b><button class="x" onclick="MODSEL=null;render()">✕</button></div>${h}${mvb}${key==='N'||key==='PE'||key==='BL'?'':wires}${safe}</div>`}
+const EXM={
+ tstop:{n:'Расцепитель TOTAL STOP к ГВ',s:'STOP',w:1,p3:false,k:'OEZ MSO-SV (napěťová spoušť)',pr:900,d:'Дистанционно отключает ГВ кнопкой TOTAL STOP у входа (обязательно для магазинов, хал).',c:'Ставится вплотную справа к ГВ (механически сцеплен). Катушка — через B6 и кабель JYTY-O 2×1 к кнопке TOTAL STOP.'},
+ rcbo:{n:'Дифавтомат 1P+N B16 30mA',s:'диф',w:2,p3:false,k:'OEZ OLI-16B-1N-030A (дифавтомат)',pr:950,d:'УЗО и автомат в одном модуле на одну линию. При утечке отключит только свою линию.',c:'Сверху — фаза и N (от ГВ/УЗО и шины N), снизу — L и N прямо в кабель линии. N из него на общую шину не идёт.'},
+ volt:{n:'Реле напряжения / контроль фаз 3ф',s:'U-реле',w:1,p3:true,k:'ELKO EP HRN-43 (реле напряжения)',pr:1500,d:'Следит за напряжением и фазами; при скачке, провале или пропаже фазы размыкает контакт (обычно управляет контактором на весь дом).',c:'Сверху L1, L2, L3, N после ГВ. Выходной контакт — в цепь катушки контактора.'},
+ phase:{n:'Индикация фаз (3 лампы)',s:'L1L2L3',w:1,p3:true,k:'Индикатор фаз 3×230 В DIN',pr:250,d:'Три лампочки: видно, что все фазы на месте.',c:'L1, L2, L3 после ГВ, N с шины N.'},
+ cont:{n:'Контактор 25A 2NO 230V (бойлер / HDO)',s:'KM',w:2,p3:false,k:'Eaton Z-SCH230/25-20 (контактор)',pr:700,d:'Включает мощную нагрузку по сигналу. Типично — бойлер или отопление по дешёвому тарифу HDO.',c:'Силовые: сверху L и N с автомата линии, снизу — на бойлер. Катушка A1/A2 — от контакта HDO (из щита счётчика) или таймера.'},
+ imp:{n:'Импульсное реле 16A',s:'имп.',w:1,p3:false,k:'ELKO EP MR-41 (импульсное реле)',pr:600,d:'Свет с нескольких кнопок: каждое нажатие — вкл/выкл. Замена проходных выключателей.',c:'Сверху L с автомата света, кнопки — на вход катушки, снизу — на светильник, N с шины.'},
+ stair:{n:'Лестничный автомат',s:'лестн.',w:1,p3:false,k:'ELKO EP CRM-4 (лестничный автомат)',pr:650,d:'Свет включается кнопкой и сам гаснет через заданное время (лестница, коридор).',c:'L с автомата света, кнопки на вход, выход на светильники, N с шины.'},
+ timer:{n:'Реле времени / таймер',s:'таймер',w:2,p3:false,k:'ELKO EP SHT-1 (таймер)',pr:1300,d:'Включение по расписанию: полив, вентиляция, бойлер.',c:'Питание L/N, контакт — в цепь нагрузки или катушки контактора.'},
+ dim:{n:'Диммер на DIN-рейку',s:'дим.',w:1,p3:false,k:'ELKO EP DIM-14 (диммер DIN)',pr:1200,d:'Плавная регулировка яркости с кнопок.',c:'L с автомата света, кнопки на вход, выход на светильник, N с шины.'},
+ shelly:{n:'Умный модуль (Shelly Pro 1PM)',s:'smart',w:1,p3:false,k:'Shelly Pro 1PM (DIN)',pr:1100,d:'Управление и замер мощности линии с телефона.',c:'L и N питания, выход — в линию, вход SW — от выключателя.'},
+ psu:{n:'Блок питания 24 В 60 Вт',s:'24V',w:3,p3:false,k:'Mean Well HDR-60-24 (БП DIN)',pr:700,d:'Питание LED-лент и слаботочки.',c:'Вход L/N с автомата света, выход +24/– к лентам.'},
+ bell:{n:'Звонковый трансформатор 8/12 В',s:'звонок',w:2,p3:false,k:'Звонковый трансформатор DIN',pr:400,d:'Питание дверного звонка.',c:'Вход L/N, выход 8/12 В на звонок и кнопку.'},
+ meter:{n:'Подсчётчик 3ф',s:'kWh',w:4,p3:true,k:'Eastron SDM630 (подсчётчик)',pr:2500,d:'Отдельный учёт: гараж, квартира, тепловой насос.',c:'Сверху L1–L3, N; снизу — на защищаемую часть.'},
+ sock:{n:'Розетка на DIN-рейку',s:'роз.',w:3,p3:false,k:'Розетка на DIN-рейку',pr:300,d:'Сервисная розетка в щите (роутер, инструмент).',c:'L с автомата, N с шины N своего УЗО, PE на шину PE.'},
+ isol:{n:'Рубильник 3P 40A (часть дома)',s:'выкл.',w:3,p3:true,k:'OEZ MSO-40-3 (главный выкл.)',pr:390,d:'Отключение части дома (мансарда, гараж) одним движением.',c:'Сверху L1–L3, снизу — на автоматы этой части.'},
+ spd3:{n:'SPD T3 (тонкая защита)',s:'T3',w:2,p3:false,k:'SALTEK DA-275 DJ-S (SPD T3)',pr:1200,d:'Дополнительная защита от перенапряжения для дорогой техники.',c:'L и N линии, PE на шину PE, ставится рядом с защищаемыми автоматами.'}};
+Object.values(EXM).forEach(e=>{if(!DB[e.k])DB[e.k]={u:'шт',p:e.pr}});CAB.jy2=CABX.jy2;
+const WC={L1:'#8b5a2b',L2:'#1a1a1a',L3:'#9a9a9a',N:'#1f6feb',PE:'#2e9e3e'};
+function combSegs(BI){let used=0,r=0;const rail=[];BI.forEach(it=>{const w=it.w||1;if(used+w>12){used=0;r++}rail.push(r);used+=w});
+ const segs=[];let cur=null;BI.forEach((it,i)=>{const ok=(it.t==='BR'||it.t==='RBR')&&it.g>=0;
+  if(ok&&cur&&cur.g===it.g&&cur.r===rail[i]&&cur.i1===i-1){cur.i1=i;cur.items.push(i);cur.mod+=it.w}
+  else if(ok){cur={g:it.g,r:rail[i],i0:i,i1:i,items:[i],mod:it.w};segs.push(cur)}else cur=null});return segs}
+function boardLayout(R){const MW=30,MH=74,RG=78,PX=26,PY=56,PER=12;let used=0,r=0;const pos=[];
+ R.BI.forEach((it,i)=>{if(used+it.w>PER){used=0;r++}pos.push({x:PX+used*MW,y:PY+r*(MH+RG),w:it.w*MW,h:MH,r});used+=it.w});
+ const rails=r+1;const barY=PY+rails*(MH+RG)-RG+34;return{MW,MH,RG,PX,PY,PER,pos,rails,barY,W:PX*2+PER*MW+44,H:barY+60}}
+function poles(it){const P1='L'+((it.ph||0)+1);return it.t==='GV'?['L1','L2','L3']:it.t==='SPD'?['L1','L2','L3','N']:it.t==='RCD'?['L1','L2','L3','N']:it.t==='EX'?((EXM[it.x]||{}).p3?['L1','L2','L3','N']:[P1,'N']):(it.t==='BR'&&it.rcbo)?[P1,'N']:(it.t==='BR'||it.t==='RBR')?(it.w===3?['L1','L2','L3']:[P1]):[]}
+function termXY(L,it,i,side,cond){const ps=L.pos[i];const pl=poles(it);let k=pl.indexOf(cond);if(k<0)k=0;const n=Math.max(1,pl.length);return[ps.x+(k+0.5)*ps.w/n,side==='t'?ps.y+5:ps.y+ps.h-5]}
+function boardChecks(R){const BI=R.BI,msg=[],bad=new Set(),fix=[];const M=(m,f)=>{msg.push(m);fix.push(f)};const first=BI.findIndex(i=>i.t!=='BL');
+ if(first<0||BI[first].t!=='GV'){M('ГВ должен стоять первым — через него идёт весь ввод.','gv');BI.forEach((it,i)=>{if(it.t==='GV')bad.add(i)})}
+ const gi=BI.findIndex(i=>i.t==='GV'),si=BI.findIndex(i=>i.t==='SPD');if(si>=0&&gi>=0){const between=BI.slice(gi+1,si).some(i=>i.t!=='BL'&&!(i.t==='EX'&&i.x==='tstop'));if(si<gi||between){M('SPD ставится сразу после ГВ, до УЗО и автоматов.','spd');bad.add(si)}}
+ BI.forEach((it,i)=>{if((it.t==='BR'&&!it.rcbo||it.t==='RBR'||(it.t==='EX'&&it.x==='sock'))&&it.g<0){M(`${it.t==='BR'?it.c.id:it.t==='EX'?'Розетка DIN':'Резерв'} стоит до УЗО — линия без защиты от утечки.`,'norcd');bad.add(i)}});
+ BI.forEach((it,i)=>{if(it.t!=='RCD')return;const n=BI.filter(o=>o.t==='BR'&&o.g===it.g).length;if(n>6){M(`УЗО ${it.g+1}: ${n} линий — лучше не больше 6, иначе будет выбивать от суммы утечек.`,'rcd6');bad.add(i)}});
+ const pp=P();if(pp.ot&&pp.ot!=='home'){if(!BI.some(i=>i.t==='EX'&&i.x==='tstop'))M('Для магазина/халы нужен расцепитель TOTAL STOP на ГВ.','tstop');if(!pp.rooms.some(r=>r.d&&r.d.tsbtn))M('Нужна кнопка TOTAL STOP у входа.','tsbtn')}
+ return{msg,bad,fix}}
+function boFix(code){const p=P();let R=calc(p);saveBo(R.BI);let bo=p.bo;const idx=t=>bo.findIndex(i=>i.t===t);
+ const groups=()=>{const r=[];let g=-1;bo.forEach((it,i)=>{if(it.t==='RCD'){g++;r[g]={ri:i,br:[]}}else if(it.t==='BR'&&g>=0)r[g].br.push(i)});return r};
+ const fx={
+  gv(){const i=idx('GV');if(i<0)bo.unshift({t:'GV'});else{const [it]=bo.splice(i,1);bo.unshift(it)}},
+  spd(){const i=idx('SPD');if(i<0)return;const [it]=bo.splice(i,1);let g=idx('GV');let at=g+1;while(bo[at]&&bo[at].t==='EX'&&bo[at].x==='tstop')at++;bo.splice(at,0,it)},
+  norcd(){let firstR=idx('RCD');if(firstR<0){bo.push({t:'RCD',id:'r'+Date.now()});firstR=bo.length-1}
+   const move=[];bo.forEach((it,i)=>{if(i<firstR&&(it.t==='BR'||it.t==='RBR'||(it.t==='EX'&&it.x==='sock'))){if(it.t==='BR'&&(p.rcbo||{})[it.sk])return;move.push(it)}});
+   bo=bo.filter(it=>!move.includes(it));p.bo=bo;move.forEach(it=>{const gs=groups();gs.sort((a,b)=>a.br.length-b.br.length);const g=gs[0];const end=g.br.length?g.br[g.br.length-1]+1:g.ri+1;bo.splice(end,0,it)})},
+  rcd6(){let guard=0;while(guard++<50){const gs=groups();const g=gs.find(x=>x.br.length>6);if(!g)break;bo.splice(g.br[6],0,{t:'RCD',id:'r'+Date.now()+'_'+guard})}},
+  tstop(){if(bo.some(i=>i.t==='EX'&&i.x==='tstop'))return;const g=idx('GV');bo.splice(g+1,0,{t:'EX',x:'tstop'})},
+  tsbtn(){const r=p.rooms.find(r=>/Торгов|Цех|зал|Прихож|Коридор/i.test(r.n))||p.rooms[0];if(r){r.d.tsbtn=(r.d.tsbtn||0)+1}}};
+ const all=code==='all'?['gv','spd','tstop','norcd','rcd6','tsbtn']:[code];all.forEach(c=>{fx[c]&&fx[c]();bo=p.bo});MODSEL=null;render()}
+function boardHtml(p,R){const L=boardLayout(R);const ck=boardChecks(R);const BI=R.BI;const sel=MODSEL;
+ const selI=sel&&sel[0]==='I'?+sel.slice(1):null;const selIt=selI!=null?BI[selI]:null;
+ let g='';
+ // rails
+ for(let r=0;r<L.rails;r++){const y=L.PY+r*(L.MH+L.RG)+L.MH/2;g+=`<rect x="${L.PX-8}" y="${y-5}" width="${L.PER*L.MW+16}" height="10" fill="#c9c7c0"/>`}
+ BI.forEach((it,i)=>{const ps=L.pos[i];let bg='#fff',fg='#222',t='',sb='';
+  if(it.t==='GV'){bg='#f7c1c1';fg='#791f1f';t='ГВ';sb='3P '+gvA(p)+'A'}else if(it.t==='SPD'){bg='#fac775';fg='#633806';t='SPD';sb='T1+T2'}
+  else if(it.t==='RCD'){bg='#b5d4f4';fg='#0c447c';t='УЗО '+(it.g+1);sb='30mA A'}
+  else if(it.t==='BR'){const ev=cEval(it.c);bg=ev.col;fg=ev.fg;t=it.c.id;sb=it.c.br.replace('/3','')}
+  else if(it.t==='RBR'){bg='#e7e5df';fg='#555';t='рез.';sb=it.br}else if(it.t==='EX'){const e=EXM[it.x]||{s:'?'};bg='#d9d2f2';fg='#3c3489';t=e.s;sb=''}else{bg='#d8d6d0';fg='#777';t='—';sb=''}
+  if(it.t==='BR'&&it.rcbo){sb=it.c.br+' диф';bg=bg;}
+  const on=selI===i,bad=ck.bad.has(i);
+  g+=`<g class="bm" data-i="${i}" style="cursor:grab"><rect x="${ps.x+1}" y="${ps.y}" width="${ps.w-2}" height="${ps.h}" rx="4" fill="${bg}" stroke="${bad?'#d63c31':on?'#1f6feb':'rgba(0,0,0,.25)'}" stroke-width="${bad||on?3:1}" ${it.t==='RBR'?'stroke-dasharray="4 3"':''}/>
+   <text x="${ps.x+ps.w/2}" y="${ps.y+ps.h/2-2}" font-size="${it.w===1?9:12}" font-weight="700" fill="${fg}" text-anchor="middle">${t}</text><text x="${ps.x+ps.w/2}" y="${ps.y+ps.h/2+11}" font-size="${it.w===1?8:10}" fill="${fg}" text-anchor="middle">${sb}</text>
+   ${(((it.t==='BR'||it.t==='RBR')&&it.w===1)||(it.t==='BR'&&it.rcbo)||(it.t==='EX'&&!(EXM[it.x]||{}).p3))?`<text x="${ps.x+ps.w/2}" y="${ps.y+ps.h-8}" font-size="7" fill="${fg}" text-anchor="middle">L${(it.ph||0)+1}</text>`:''}</g>`});
+ // bars
+ const nR=BI.filter(i=>i.t==='RCD').length;const bw=L.PER*L.MW;const segW=bw/(nR+1);
+ const nX=k=>L.PX+segW*(k+0.5);g+=`<rect x="${L.PX}" y="${L.barY}" width="${segW-4}" height="14" rx="3" fill="#1f6feb" class="bar" data-k="N"/><text x="${nX(0)}" y="${L.barY+11}" font-size="9" fill="#fff" text-anchor="middle" pointer-events="none">N общ.</text>`;
+ for(let k=0;k<nR;k++)g+=`<rect x="${L.PX+segW*(k+1)}" y="${L.barY}" width="${segW-4}" height="14" rx="3" fill="#6fa3ee" class="bar" data-k="N"/><text x="${nX(k+1)}" y="${L.barY+11}" font-size="9" fill="#fff" text-anchor="middle" pointer-events="none">N${k+1}</text>`;
+ g+=`<rect x="${L.PX}" y="${L.barY+24}" width="${bw}" height="14" rx="3" fill="#3b8f2e" class="bar" data-k="PE"/><rect x="${L.PX}" y="${L.barY+24}" width="${bw}" height="14" rx="3" fill="none" stroke="#e8d81a" stroke-width="2" stroke-dasharray="6 6" pointer-events="none"/><text x="${L.PX+bw/2}" y="${L.barY+35}" font-size="9" fill="#fff" text-anchor="middle" pointer-events="none">PE</text>`;
+ // wires — orthogonal, bundled per conductor in gaps between rails, side gutter on the right
+ const W=[];const LN={L1:0,L2:1,L3:2,N:3,PE:4};
+ const railTop=r=>L.PY+r*(L.MH+L.RG),railBot=r=>railTop(r)+L.MH;
+ const gapC=k=>k===0?L.PY-22:k>=L.rails?(railBot(L.rails-1)+L.barY)/2:(railBot(k-1)+railTop(k))/2;
+ const gy=(k,c)=>gapC(k)+(LN[c]-2)*6;const gx=c=>L.PX+L.PER*L.MW+12+LN[c]*6;
+ const route=(a,ka,b,kb,c)=>{const ya=gy(ka,c),yb=gy(kb,c);let pts;
+  if(ka===kb)pts=[a,[a[0],ya],[b[0],ya],b];else pts=[a,[a[0],ya],[gx(c),ya],[gx(c),yb],[b[0],yb],b];
+  W.push({d:'M'+pts.map(q=>q[0]+' '+q[1]).join(' L'),c})};
+ const T=(i,side,c)=>{const xy=termXY(L,BI[i],i,side,c);return{xy,k:side==='t'?L.pos[i].r:L.pos[i].r+1}};
+ const conn=(i,si,c,j,sj,cj)=>{const A=T(i,si,c),B=T(j,sj,cj||c);route(A.xy,A.k,B.xy,B.k,c)};
+ const KB=L.rails;const nb=k=>[nX(k)+(k?0:0),L.barY],peb=x=>[x,L.barY+24];
+ const toBar=(i,si,c,bp)=>{const A=T(i,si,c);route(A.xy,A.k,bp,KB,c)};
+ const gvI=BI.findIndex(i=>i.t==='GV'),spI=BI.findIndex(i=>i.t==='SPD');const rcdIs=BI.map((it,i)=>it.t==='RCD'?i:-1).filter(i=>i>=0);
+ const SUP=c=>[L.PX+4+LN[c]*6,2];
+ const supTo=(c,bp,kb)=>{const a=SUP(c);route(a,0,bp,kb,c)};
+ const wGVin=()=>{if(gvI<0)return;['L1','L2','L3'].forEach(c=>{const B=T(gvI,'t',c);supTo(c,B.xy,B.k)});supTo('N',nb(0),KB);supTo('PE',peb(L.PX+10),KB)};
+ const wGVspd=()=>{if(gvI<0||spI<0)return;['L1','L2','L3'].forEach(c=>conn(gvI,'b',c,spI,'t'));{const B=T(spI,'t','N');route(nb(0),KB,B.xy,B.k,'N')}toBar(spI,'b','N',peb(L.pos[spI].x+L.pos[spI].w-10))};
+ const wGVrcd=ri=>{if(gvI<0)return;['L1','L2','L3'].forEach(c=>conn(gvI,'b',c,ri,'t'));const B=T(ri,'t','N');route(nb(0),KB,B.xy,B.k,'N')};
+ const wRcdN=ri=>toBar(ri,'b','N',nb(BI[ri].g+1));
+ const exitP=i=>{const ps=L.pos[i];return[ps.x+ps.w/2,railBot(ps.r)+L.RG-16]};
+ const SG=combSegs(BI);const segOf=i=>SG.find(sg=>sg.items.includes(i));
+ const combY=sg=>L.pos[sg.i0].y-13;
+ const combFeed=(sg)=>{const ri=rcdIs.find(r=>BI[r].g===sg.g);if(ri==null)return;const x0=L.pos[sg.i0].x;['L1','L2','L3'].forEach((c,k)=>{const A=T(ri,'b',c);route(A.xy,A.k,[x0+4+k*5,combY(sg)],sg.r,c)})};
+ const HLT=new Set();
+ const wBr=bi=>{const it=BI[bi];const ri=rcdIs.find(r=>BI[r].g===it.g);const pl=poles(it);const ownN=pl.includes('N');const sg=segOf(bi);
+  if(sg){combFeed(sg);HLT.add(bi)}else pl.filter(c=>c!=='N').forEach(c=>{if(ri!=null)conn(ri,'b',c,bi,'t');else if(gvI>=0)conn(gvI,'b',c,bi,'t')});
+  if(ownN){const B=T(bi,'t','N');route(nb(it.g>=0?it.g+1:0),KB,B.xy,B.k,'N')}
+  const ps=L.pos[bi];const ex=exitP(bi);pl.forEach((c,k)=>{const a=termXY(L,it,bi,'b',c);W.push({d:`M${a[0]} ${a[1]} L${a[0]} ${ex[1]}`,c})});
+  if(!ownN&&it.g>=0)route(nb(it.g+1),KB,[ex[0]+8,ex[1]],ps.r+1,'N');route(peb(ex[0]+14),KB,[ex[0]+14,ex[1]],ps.r+1,'PE');
+  g+=`<path d="M${ps.x-2} ${ex[1]+4} H${ps.x+ps.w+20}" stroke="#555" stroke-width="1" stroke-dasharray="2 2"/><text x="${ps.x+ps.w+22}" y="${ex[1]+7}" font-size="9" fill="#333" font-weight="700">→ ${it.t==='BR'?it.c.id+' '+esc(it.c.label).slice(0,18):it.t==='EX'?esc((EXM[it.x]||{}).n||'').slice(0,22):'резерв'}</text>`};
+ if(sel==='N'){wGVin();if(spI>=0){const B=T(spI,'t','N');route(nb(0),KB,B.xy,B.k,'N')}rcdIs.forEach(ri=>{const B=T(ri,'t','N');route(nb(0),KB,B.xy,B.k,'N');wRcdN(ri)})}
+ else if(sel==='PE'){supTo('PE',peb(L.PX+10),KB);if(spI>=0)toBar(spI,'b','N',peb(L.pos[spI].x+L.pos[spI].w-10))}
+ else if(selIt){if(selIt.t==='GV'){wGVin();wGVspd();rcdIs.forEach(wGVrcd)}else if(selIt.t==='SPD')wGVspd();else if(selIt.t==='RCD'){wGVrcd(selI);wRcdN(selI);SG.filter(sg=>sg.g===selIt.g).forEach(sg=>{combFeed(sg);sg.items.forEach(i=>HLT.add(i))});BI.forEach((it,i)=>{if(it.t==='EX'&&it.g===selIt.g)poles(it).filter(c=>c!=='N').forEach(c=>conn(selI,'b',c,i,'t'))})}else if(selIt.t==='BR'||selIt.t==='RBR'||selIt.t==='EX')wBr(selI)}
+ // combs (always visible)
+ SG.forEach(sg=>{const x0=L.pos[sg.i0].x+2,x1=L.pos[sg.i1].x+L.pos[sg.i1].w-2,y=combY(sg);const hot=sg.items.some(i=>HLT.has(i));
+  sg.items.forEach(i=>{const it=BI[i];poles(it).filter(c=>c!=='N').forEach(c=>{const q=termXY(L,it,i,'t',c);g+=`<path d="M${q[0]} ${y+6} V${q[1]-2}" stroke="${HLT.has(i)?WC[c]:'#8d8b85'}" stroke-width="${HLT.has(i)?4:3}" stroke-linecap="round"/>`})});
+  g+=`<rect x="${x0}" y="${y-2}" width="${x1-x0}" height="9" rx="2" fill="${hot?'#cfcdc6':'#dddbd4'}" stroke="${hot?'#1f6feb':'#8d8b85'}" stroke-width="${hot?2:1}"/><text x="${x0+3}" y="${y-5}" font-size="7" fill="#666">гребёнка 3P · УЗО ${sg.g+1}</text>`});
+ // terminal screws on every module
+ BI.forEach((it,i)=>{const pl=poles(it);['t','b'].forEach(sd=>pl.forEach(c=>{const q=termXY(L,it,i,sd,c);g+=`<circle cx="${q[0]}" cy="${q[1]}" r="3.2" fill="#ddd" stroke="#666" stroke-width="1"/><path d="M${q[0]-2} ${q[1]}H${q[0]+2}" stroke="#666" stroke-width="1"/>`}));if(it.t==='SPD'){const q=termXY(L,it,i,'b','N');}});
+ W.forEach(w=>{g+=`<path d="${w.d}" fill="none" stroke="${WC[w.c]||'#111'}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;if(w.c==='PE')g+=`<path d="${w.d}" fill="none" stroke="#f2dd1d" stroke-width="3" stroke-dasharray="6 6" pointer-events="none"/>`});
+ if(sel==='N'||sel==='PE'||(selIt&&selIt.t==='GV'))g+=`<text x="${L.PX+50}" y="14" font-size="9" fill="#333">← ввод с улицы</text>`;
+ const tools=`<div class="row" style="margin-top:8px"><button class="b" onclick="boAdd('RCD')">＋ УЗО</button><button class="b" onclick="boAdd('RBR')">＋ автомат (резерв)</button><button class="b" onclick="boAdd('BL')">＋ заглушка</button><button class="b p" onclick="ADDM=!ADDM;render()">＋ модуль…</button><button class="b" onclick="delete P().bo;MODSEL=null;render()">Сбросить порядок</button></div>`;
+ return `<div class="card">${ck.msg.length?`<div class="warn" style="background:#fde8e6;color:#8a1f17">${ck.msg.map((m,k)=>`<div class="row" style="justify-content:space-between;gap:6px;margin:3px 0"><span style="flex:1">⚠ ${m}</span><button class="b" style="padding:4px 10px;border-color:#d63c31;color:#8a1f17;background:#fff" onclick="boFix('${ck.fix[k]}')">Исправить</button></div>`).join('')}${ck.msg.length>1?`<div class="row" style="justify-content:flex-end;margin-top:4px"><button class="b" style="background:#d63c31;color:#fff;border-color:#d63c31" onclick="boFix('all')">Исправить всё</button></div>`:''}</div>`:''}
+ <svg id="board" viewBox="0 0 ${L.W} ${L.H}" style="width:100%;display:block;background:#f4f3ef;border:3px solid #777;border-radius:10px;touch-action:none;user-select:none">${g}</svg>
+ <div class="leg" style="margin-top:6px"><span><i style="background:${WC.L1}"></i>L1</span><span><i style="background:${WC.L2}"></i>L2</span><span><i style="background:${WC.L3}"></i>L3</span><span><i style="background:${WC.N}"></i>N</span><span><i style="background:${WC.PE}"></i>PE</span></div>
+ <p class="mut" style="margin:4px 0">Нажми на модуль — покажет его жилы и подключение. Тяни модуль — меняешь порядок; неправильный порядок подсветится красным.</p>${tools}
+ ${ADDM?`<div class="card" style="margin-top:8px;border-color:var(--ac)"><div class="row"><b style="flex:1">Добавить модуль</b><button class="x" onclick="ADDM=false;render()">✕</button></div>${Object.entries(EXM).map(([k,e])=>`<div class="dev" style="align-items:flex-start;cursor:pointer" onclick="boAddEx('${k}')"><span style="flex:1"><b>${e.n}</b><br><span class="mut">${e.d}</span></span><span class="mut" style="white-space:nowrap">${e.w} мод. · ${kc(price(e.k).p)}</span></div>`).join('')}<p class="mut">Дифавтомат на конкретную линию — нажми на её автомат и выбери «Сделать дифавтоматом».</p></div>`:''}
+ <p><b>Щит ${R.size} мод.</b> <span class="mut">· занято ~${R.mods} мод. + 20 % запас</span></p></div>`}
+let ADDM=false;function boAddEx(x){const R=calc(P());saveBo(R.BI);const bo=P().bo;bo.push({t:'EX',x});ADDM=false;MODSEL='I'+(bo.length-1);render()}
+function setRcbo(sk,v){const p=P();p.rcbo=p.rcbo||{};if(v)p.rcbo[sk]=true;else delete p.rcbo[sk];render()}
+function boAdd(t){const R=calc(P());saveBo(R.BI);const bo=P().bo;const it={t};if(t==='RCD')it.id='r'+Date.now();if(t==='RBR')it.br='B16';bo.push(it);MODSEL='I'+(bo.length-1);render()}
+function boMove(i,d){const R=calc(P());saveBo(R.BI);const bo=P().bo;const j=i+d;if(j<0||j>=bo.length)return;[bo[i],bo[j]]=[bo[j],bo[i]];MODSEL='I'+j;render()}
+function boDel(i){const R=calc(P());saveBo(R.BI);P().bo.splice(i,1);MODSEL=null;render()}
+function boSet(i,k,v){const R=calc(P());saveBo(R.BI);P().bo[i][k]=v;render()}
+function bindBoard(){const svg=$('#board');if(!svg)return;let d=null;const pt=e=>{const m=svg.getScreenCTM().inverse();const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(m)};
+ svg.addEventListener('pointerdown',e=>{const b=e.target.closest('.bar');if(b){MODSEL=b.dataset.k;render();return}const gm=e.target.closest('.bm');if(!gm)return;const q=pt(e);d={g:gm,i:+gm.dataset.i,x:q.x,y:q.y,cx:e.clientX,cy:e.clientY,mv:false};svg.setPointerCapture(e.pointerId);e.preventDefault()});
+ svg.addEventListener('pointermove',e=>{if(!d)return;if(!d.mv&&Math.hypot(e.clientX-d.cx,e.clientY-d.cy)<10)return;d.mv=true;const q=pt(e);d.g.setAttribute('transform',`translate(${q.x-d.x} ${q.y-d.y})`);d.g.style.opacity=.7});
+ svg.addEventListener('pointerup',e=>{if(!d)return;const dd=d;d=null;if(!dd.mv){MODSEL=MODSEL==='I'+dd.i?null:'I'+dd.i;render();return}
+  const R=calc(P());const L=boardLayout(R);const q=pt(e);let best=0,bd=1e9;L.pos.forEach((ps,k)=>{const cx=ps.x+ps.w/2,cy=ps.y+ps.h/2;const dist=Math.abs(q.x-cx)+Math.abs(q.y-cy)*2;if(dist<bd){bd=dist;best=k}});
+  const ps=L.pos[best];let to=q.x>ps.x+ps.w/2?best+1:best;saveBo(R.BI);const bo=P().bo;const [it]=bo.splice(dd.i,1);if(to>dd.i)to--;bo.splice(to,0,it);MODSEL='I'+to;render()})}
+function vRd(R){const p=P();const msp=MODSEL?modSpec(p,R,MODSEL):'';const S=supOf(p);const sev=brEval('B'+S.br+'/3',S.cab,0,'B'+S.br,true,'d');const cabRec=['6','10','16'].find(x=>CMAX[x]>=S.br)||'16';
+ let top=`<div class="card"><b>Ввод с улицы → щит RD</b><div class="mut">Кабель от электрощита с счётчиком (ЭМ) до щита в доме</div>
+ <div class="row" style="margin-top:8px"><span class="mut">Длина</span><input type="number" step="0.5" value="${S.len??''}" placeholder="м" onchange="supOf(P()).len=this.value===''?null:+this.value;render()"><span class="mut">м ${S.len>0?'':'<b style=\'color:#d63c31\'>— впиши вручную</b>'}</span></div>
+ <div class="row" style="margin-top:6px"><span class="mut">Автомат перед счётчиком</span>${[16,20,25,32,40,50,63].map(a=>`<button class="b${S.br===a?' p':''}" onclick="supOf(P()).br=${a};render()">3×${a} A</button>`).join('')}</div>
+ <div class="brs" style="margin-top:6px">${Object.keys(CABS).map(k=>{const sec=k.split('x')[1];const d=['6','10','16'].indexOf(sec)-['6','10','16'].indexOf(cabRec);const col=d<0?'#d63c31':GRAD[Math.min(d,4)];return `<button class="brc${S.cab===k?' on':''}" style="background:${col};color:${d<0||d===0?'#fff':'#222'}" onclick="supOf(P()).cab='${k}';render()">5×${sec}</button>`}).join('')}</div>
+ <div class="mut">Для 3×${S.br} A рекомендован CYKY-J 5×${cabRec}${S.len>0?` · в смете: ${CABS[S.cab]} ${Math.ceil(S.len)} м`:''}. Точку выхода кабеля из дома тяни на плане (толстая чёрная линия от RD).</div></div>`;
+ const PW=R.POW;const sc=PW.recSup<=S.br?'#1d9e75':'#d63c31';const mx=Math.max(...PW.Iph,1);
+ const pc=`<div class="card"><b>Мощность и нагрузка</b><div class="row" style="margin-top:6px;gap:14px"><span>Установлено: <b>${PW.Ptot.toFixed(1)} кВт</b></span><span>Расчётная (с одновременностью): <b>${PW.Ps.toFixed(1)} кВт</b></span></div>
+ ${['L1','L2','L3'].map((l,k)=>`<div class="row" style="gap:6px;margin-top:4px"><b style="width:24px;color:${WC[l]}">${l}</b><div style="flex:1;background:var(--bd);border-radius:4px;height:14px"><div style="width:${Math.round(PW.Iph[k]/Math.max(mx,S.br)*100)}%;height:14px;border-radius:4px;background:${PW.Iph[k]>S.br?'#d63c31':WC[l]}"></div></div><span style="width:62px;text-align:right">${PW.Iph[k].toFixed(1)} A</span></div>`).join('')}
+ <div class="mut" style="margin-top:6px">Самая нагруженная фаза ${PW.Imax.toFixed(1)} А → автомат перед счётчиком нужен не меньше <b style="color:${sc}">3×${PW.recSup} A</b> (выбран 3×${S.br} A${PW.recSup>S.br?' — мало!':''}). ${Math.max(...PW.Iph)-Math.min(...PW.Iph)>Math.max(...PW.Iph)*0.3&&PW.Imax>5?'Фазы загружены неравномерно — передвинь автоматы в щите.':''}
+ ${S.len>0?`Падение напряжения на вводе: <b style="color:${PW.dUs>2?'#d63c31':'#1d9e75'}">${PW.dUs.toFixed(2)} %</b>${PW.dUs>2?' — возьми кабель толще':''}.`:''}</div>
+ <div class="mut">Одновременность: розетки 0,3 · свет 0,9 · приборы 230 В 0,6 · 400 В 0,8. Это прикидка, не проект.</div></div>`;
+ const h=pc+boardHtml(p,R);
+ // single-line
+ let y=40,lines='';R.circ.slice().sort((a,b)=>+a.id.slice(1)-+b.id.slice(1)).forEach((c,i)=>{const x=40+i*52;lines+=`<line x1="${x}" y1="70" x2="${x}" y2="140" stroke="#333"/><rect x="${x-10}" y="95" width="20" height="22" fill="#fff" stroke="#333"/><text x="${x}" y="110" font-size="9" text-anchor="middle">${c.br.replace('/3','')}</text><text x="${x}" y="155" font-size="11" text-anchor="middle" font-weight="700" fill="${COL[c.kind]}">${c.id}</text><text x="${x}" y="170" font-size="8" text-anchor="middle" fill="#666">${CAB[c.cab].replace('CYKY-J ','')}</text><text x="${x}" y="182" font-size="8" text-anchor="middle" fill="#666">${c.len} м</text>`});
+ const W=Math.max(360,R.circ.length*52+60);
+ let h2=`<div class="card"><div class="mut" style="margin-bottom:6px">Однолинейная схема (упрощённая)</div><div style="overflow-x:auto"><svg viewBox="0 0 ${W} 195" width="${W}" style="background:#fff;border-radius:8px">
+ <line x1="20" y1="20" x2="20" y2="70" stroke="#333" stroke-width="2"/><text x="28" y="34" font-size="10">Ввод 3×400 В (${CABS[supOf(P()).cab]}${supOf(P()).len>0?', '+supOf(P()).len+' м':''}) → ГВ → SPD → УЗО</text><line x1="20" y1="70" x2="${W-20}" y2="70" stroke="#333" stroke-width="3"/>${lines}</svg></div></div>`;
+ return top+h+h2+msp;
+}
+function vSm(p,R){
+ let tot=0;let h=`<div class="warn">Цены примерные. Вкладка «Цены» — заменить на прайс K&amp;V, дальше всё пересчитается само.</div><div class="card page"><b>${esc(p.name)}</b> <span class="mut">· ${new Date().toLocaleDateString('cs-CZ')}</span>
+ <table style="margin-top:8px"><tr><th>Позиция</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма</th></tr>`;
+ Object.entries(R.mat).forEach(([k,q])=>{const d=price(k);const s=d.p*q;tot+=s;h+=`<tr><td>${esc(k)}</td><td class="r">${q} ${d.u}</td><td class="r">${kc(d.p)}</td><td class="r">${kc(s)}</td></tr>`});
+ h+=`</table><div class="tot">Материал: ${kc(tot)} <span class="mut">без DPH</span></div><p class="mut">Ориентировочный расчёт. Проект и подключение — по ČSN 33 2000, ревизия обязательна.</p></div>
+ <div class="row noprint"><button class="b p" onclick="copyList()">Копировать список</button></div>`;
+ return h;
+}
+function copyList(){const R=calc(P());const t=Object.entries(R.mat).map(([k,q])=>`${k}\t${q} ${(DB[k]||{}).u||''}`).join('\n');navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>alertBox('Скопировано'),()=>{})}
+function alertBox(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:sticky;bottom:12px;margin:0 auto;width:max-content;background:#222;color:#fff;padding:8px 14px;border-radius:8px';$('#app').appendChild(d);setTimeout(()=>d.remove(),1500)}
+let PLMSG='';let PL=(()=>{try{return JSON.parse(localStorage.getItem('rd_pl')||'null')}catch(e){return null}})();let PLQ={};
+const nrm=t=>String(t).toLowerCase().replace(/×/g,'x').replace(/(\d),(\d)/g,'$1.$2').replace(/\s*x\s*/g,'x').replace(/\s+/g,' ');
+function keyTokens(k){const t=nrm(k).replace(/\(.*?\)/g,' ').split(/[\s/]+/).filter(Boolean);const code=t.filter(x=>(/\d/.test(x)&&/[a-z]/.test(x))||/^\d+x\d/.test(x)||(/^[a-z]+-[a-z0-9]+$/.test(x))||/^\d+-\d+$/.test(x));const words=t.filter(x=>!code.includes(x)&&!/\d/.test(x)&&/^[a-z]/.test(x)&&x.length>=3);return{code,words}}
+function plMatch(k){if(!PL)return null;const {code,words}=keyTokens(k);if(!code.length)return null;let best=null,bs=-1;
+ for(const it of PL){const n=it._n;if(!code.every(c=>n.includes(c)))continue;let sc=code.length*10+words.filter(w=>n.includes(w)).length-n.length/1000;if(sc>bs){bs=sc;best=it}}return best}
+function plApply(){if(!PL)return 0;let n=0;Object.keys(DB).forEach(k=>{if(DB[k].man)return;const m=plMatch(k);if(!m&&DB[k].src){delete DB[k].src}if(m){DB[k].p=+m.p.toFixed(2);DB[k].src=m.n;n++}});sv();return n}
+function plSearch(q){if(!PL||!q)return[];const ws=nrm(q).split(' ').filter(Boolean);return PL.filter(it=>ws.every(w=>it._n.includes(w))).slice(0,8)}
+function plPick(k,idx){const it=PL[idx];DB[k].p=+it.p.toFixed(2);DB[k].src=it.n;DB[k].man=true;PLQ[k]=null;render()}
+async function plLoad(f){if(!f)return;const msg=t=>{const m=$('#plmsg');if(m)m.textContent=t};const vat=$('#plvat')&&$('#plvat').checked;let rows=[];
+ try{msg('Читаю файл…');
+  if(/\.(xlsx|xls|ods)$/i.test(f.name)){await loadScr('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});wb.SheetNames.forEach(sn=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}))})}
+  else{let t=await f.text();const sep=(t.split('\n')[0].match(/;/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?';':(t.includes('\t')?'\t':',');rows=t.split(/\r?\n/).map(l=>l.split(sep).map(x=>x.replace(/^"|"$/g,'')))}
+  const num=v=>{if(typeof v==='number')return v;const x=String(v).replace(/\s|Kč|CZK/gi,'').replace(',','.');return /^\d+(\.\d+)?$/.test(x)?+x:NaN};
+  const cols=Math.max(...rows.slice(0,200).map(r=>r.length));const stat=[];for(let c=0;c<cols;c++){let nn=0,tl=0;rows.slice(0,400).forEach(r=>{const v=r[c];if(v===''||v==null)return;if(!isNaN(num(v)))nn++;else tl+=String(v).length});stat.push({c,nn,tl})}
+  const hdr=rows.slice(0,10).map(r=>r.map(x=>String(x).toLowerCase()));const hcol=re=>{for(const r of hdr){const i=r.findIndex(x=>re.test(x));if(i>=0)return i}return -1};
+  let pc=hcol(/cena|price|cen[aě]|kč|czk/);if(pc<0)pc=stat.filter(x=>x.nn>5).sort((a,b)=>b.nn-a.nn)[0]?.c;
+  let nc=hcol(/název|nazev|name|popis|zboží|položka/);if(nc<0)nc=stat.slice().sort((a,b)=>b.tl-a.tl)[0].c;
+  const kc2=hcol(/kód|kod|code|obj|číslo|artikl/);
+  PL=[];rows.forEach(r=>{const p=num(r[pc]);const n=String(r[nc]||'').trim();if(!n||isNaN(p)||p<=0)return;const code=kc2>=0?String(r[kc2]||'').trim():'';const pp=vat?p/1.21:p;PL.push({n:code&&!n.includes(code)?n+' ['+code+']':n,p:pp,_n:nrm(n+' '+code)})});
+  try{localStorage.setItem('rd_pl',JSON.stringify(PL))}catch(e){}
+  const m=plApply();PLMSG=`Загружено ${PL.length} позиций прайса, сопоставлено ${m} из ${Object.keys(DB).length}. Остальные — 🔍 вручную.`;render()}
+ catch(e){msg('Не удалось прочитать прайс: '+(e&&e.message||e))}}
+function vDb(){
+ let h=`<div class="card"><b>Прайс поставщика</b><div class="mut">Excel (.xlsx) или CSV из K&amp;V или другого оптовика. Программа сама найдёт колонки «название» и «цена» и подставит цены по артикулам (LTN-16B-1, CYKY-J 3x2,5 и т.д.).</div>
+ <div class="row" style="margin-top:8px"><label class="b p" style="cursor:pointer">⬆ Загрузить прайс<input type="file" accept=".xlsx,.xls,.ods,.csv,.txt" style="display:none" onchange="plLoad(this.files[0])"></label><label class="row" style="gap:4px"><input type="checkbox" id="plvat"> цены в прайсе с DPH</label>${PL?`<button class="b" onclick="const n=plApply();alertBox('Сопоставлено: '+n);render()">Пересопоставить</button><button class="b" onclick="PL=null;try{localStorage.removeItem('rd_pl')}catch(e){};render()">Убрать прайс</button>`:''}</div>
+ <div id="plmsg" class="mut">${PLMSG||(PL?`В памяти прайс: ${PL.length} позиций.`:'')}</div></div>
+ <div class="card"><p class="mut">Цены без DPH, Kč. Можно поменять вручную${PL?' или нажать 🔍 и выбрать позицию из прайса':''}.</p><table><tr><th>Позиция</th><th class="r">Цена, Kč</th></tr>`;
+ Object.entries(DB).forEach(([k,v])=>{const kk=k.replace(/'/g,"\\'");h+=`<tr><td>${esc(k)} <span class="mut">/${v.u}</span>${v.src?`<div class="mut" style="font-size:11px">↳ ${esc(v.src)}</div>`:''}${PLQ[k]!=null?`<div><input placeholder="поиск в прайсе" value="${esc(PLQ[k])}" oninput="PLQ['${kk}']=this.value;const r=plSearch(this.value);this.nextElementSibling.innerHTML=r.map(it=>'<div class=&quot;dev&quot; style=&quot;cursor:pointer&quot; onclick=&quot;plPick(\\'${kk}\\','+PL.indexOf(it)+')&quot;><span>'+esc(it.n)+'</span><b>'+Math.round(it.p)+' Kč</b></div>').join('')"><div></div></div>`:''}</td>
+  <td class="r"><input type="number" value="${v.p}" onchange="DB['${kk}'].p=+this.value;DB['${kk}'].man=true;sv()">${PL?`<button class="x" onclick="PLQ['${kk}']=PLQ['${kk}']==null?'':null;render()">🔍</button>`:''}</td></tr>`});
+ h+=`</table><div class="row" style="margin-top:10px"><input id="nk" placeholder="Новая позиция" style="flex:1"><input id="np" type="number" placeholder="Kč"><button class="b" onclick="if($('#nk').value){DB[$('#nk').value]={u:'шт',p:+$('#np').value||0};render()}">＋</button></div>
+ <div class="row" style="margin-top:10px"><button class="b" onclick="if(confirmReset())render()">Сбросить к примерным</button></div></div>`;
+ return h;
+}
+function confirmReset(){DB=Object.assign({},DB0);return true}
+function newProject(){S.list.push({name:'Новый объект',W:8,L:6,H:2.7,rooms:[{n:'Прихожая',w:2,l:2,d:{vyp:1,svetlo:1,zas:1}}]});S.cur=S.list.length-1;tab='obj';render()}
+function delProject(){const pid=P().pid;if(pid&&CL.col){CL.col.doc(pid).delete().catch(()=>{})}if(S.list.length<2){S.list=[demo()];S.cur=0}else{S.list.splice(S.cur,1);S.cur=0}render()}
+$('#projSel').onchange=e=>{S.cur=+e.target.value;render()};
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
+// ---------- cloud save (per user, private) & file export/import ----------
+const CL={col:null,st:'local',last:{},t:null,busy:false,dl:null};
+const pidOf=p=>{if(!p.pid)p.pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);return p.pid};
+const stripBg=p=>JSON.stringify(Object.assign({},p,{floors:(p.floors||[]).map(f=>{const o=Object.assign({},f);if(o.bg){o.bg=Object.assign({},o.bg);delete o.bg.src}return o})}));
+function clStatus(t){CL.st=t;const e=$('#clst');if(e)e.textContent=t==='ok'?'☁ сохранено':t==='saving'?'☁ сохраняю…':t==='off'?'💾 только в этом браузере':t==='err'?'⚠ не сохранилось в облако':'☁ …'}
+function cloudQueue(){if(!CL.col)return;clearTimeout(CL.t);CL.t=setTimeout(cloudSave,1500)}
+async function cloudSave(){if(!CL.col||CL.busy)return;CL.busy=true;try{for(const p of S.list){const pid=pidOf(p);const js=stripBg(p);if(CL.last[pid]===js)continue;clStatus('saving');
+  if(js.length>240000){clStatus('err');continue}await CL.col.doc(pid).set({name:p.name||'',t:Date.now(),json:js});CL.last[pid]=js}clStatus('ok')}catch(e){clStatus('err')}CL.busy=false}
+async function cloudInit(){try{if(!window.claude||!claude.use)return clStatus('off');const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return clStatus('off');
+  const uid=await user.id();if(!uid)return clStatus('off');CL.col=db.collection('data/users/'+uid);
+  const to=setTimeout(()=>clStatus('err'),10000);const snap=await CL.col.limit(200).get();clearTimeout(to);
+  let changed=false;snap.docs.forEach(d=>{const b=d.data();if(!b||!b.json)return;let rp;try{rp=JSON.parse(b.json)}catch(e){return}rp.pid=d.id;CL.last[d.id]=b.json;
+   const i=S.list.findIndex(x=>x.pid===d.id);if(i<0){S.list.push(rp);changed=true}else if(stripBg(S.list[i])!==b.json&&(b.t||0)>(S.list[i]._t||0)){const keep=S.list[i].floors;rp.floors=(rp.floors||[]).map((f,k)=>{const lb=keep&&keep[k]&&keep[k].bg;if(lb&&lb.src&&f.bg)f.bg.src=lb.src;return f});S.list[i]=rp;changed=true}});
+  S.list=S.list.filter((p,i)=>!(/пример/.test(p.name)&&!p.pid&&S.list.length>1&&i===0&&snap.docs.length));if(S.cur>=S.list.length)S.cur=0;
+  clStatus('ok');if(changed)render();cloudSave()}catch(e){clStatus('err')}}
+async function exportProject(){const p=P();const data=JSON.stringify(Object.assign({app:'elektroshchit',v:1},{project:p}));const fn=(p.name||'proekt').replace(/[^\wа-яА-ЯčďěňřšťžůúýáéíóČĎĚŇŘŠŤŽŮÚÝÁÉÍÓ -]+/g,'').trim().replace(/\s+/g,'_')+'.json';
+ if(!window.claude||!claude.use){const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return alertBox('Файл сохранён')}
+ try{CL.dl=CL.dl||await claude.use('downloads');if(!CL.dl)throw 0;await CL.dl.save({filename:fn,data});alertBox('Файл сохранён')}catch(e){try{await navigator.clipboard.writeText(data);alertBox('Скачивание недоступно — проект скопирован в буфер')}catch(e2){alertBox('Не удалось сохранить файл')}}}
+function importProject(f){if(!f)return;f.text().then(t=>{let o;try{o=JSON.parse(t)}catch(e){return alertBox('Это не файл проекта')}const p=o.project||o;if(!p.rooms)return alertBox('Это не файл проекта');delete p.pid;p.name=(p.name||'Проект')+' (импорт)';S.list.push(p);S.cur=S.list.length-1;tab='obj';render()})}
+function saveCard(){return `<div class="card"><div class="row"><b style="flex:1">Сохранение</b><span id="clst" class="mut">${CL.st==='ok'?'☁ сохранено':CL.st==='off'?'💾 только в этом браузере':CL.st==='err'?'⚠ не сохранилось в облако':'☁ …'}</span></div>
+ <div class="mut">${CL.col?'Проекты сохраняются автоматически в твоём аккаунте Claude — откроются на телефоне и ноутбуке. Видишь их только ты.':'Проекты сохраняются в этом браузере.'} Подложки PDF в облако не идут (слишком большие).</div>
+ <div class="row" style="margin-top:8px"><button class="b" onclick="exportProject()">⬇ Скачать файл проекта</button><label class="b" style="cursor:pointer">⬆ Открыть файл<input type="file" accept=".json,application/json" style="display:none" onchange="importProject(this.files[0])"></label></div></div>`}
+
+render();
+cloudInit();
+</script>
+</body>
+</html>
