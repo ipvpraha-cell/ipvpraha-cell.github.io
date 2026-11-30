@@ -505,9 +505,9 @@ function init3d(p,R){loadThree(()=>{const box=$('#v3d');if(!box)return;const m=$
  const KCOL=q=>{let kk=KC[DEV[q.t].k];if(kk==='d1'||kk==='d3')kk=devCfg(p.rooms[q.ri],q.t).cab[0]==='5'?'d3':DEV[q.t].light?'sv':'d1';return COL[kk]};
  const sg=new T.SphereGeometry(0.08,12,8);
  R.pts.forEach(q=>{const mm=new T.Mesh(DEV[q.t].k==='sw'?new T.BoxGeometry(0.13,0.13,0.05):sg,new T.MeshLambertMaterial({color:col(KCOL(q))}));mm.position.set(q.x,fy(q.f)+q.h,q.y);RG[q.ri].add(mm)});
- R.circ.forEach(c=>{const cc=col(COL[c.kind]);(c.segs||[]).forEach(s=>{const r=p.rooms[s.ri];if(!r)return;const hr=fy(r.f)+routeH(r,H);const pts=s.pts.map(a=>[a[0],hr,a[1]]);line(pts,cc,0.9,RG[s.ri]);
+ const FD3=new Set();R.circ.forEach(c=>{const cc=col(COL[c.kind]);(c.segs||[]).forEach(s=>{const r=p.rooms[s.ri];if(!r)return;const hr=fy(r.f)+routeH(r,H);const pts=s.pts.map(a=>[a[0],hr,a[1]]);line(pts,cc,0.9,RG[s.ri]);
    const q=R.pts.find(o=>o.id===s.to);if(q)line([[q.x,hr,q.y],[q.x,fy(q.f)+q.h,q.y]],cc,0.9,RG[s.ri]);
-   if(s.feed){const E=entryNode(p,s.ri);const rd=p.rd;line([[rd.x,fy(rd.f)+1.5,rd.y],[rd.x,hr,rd.y],[E.x,hr,E.y]],0x222222,0.35)}})});
+   if(s.feed&&!FD3.has(s.ri)){FD3.add(s.ri);const E=entryNode(p,s.ri);const rd=p.rd;line([[rd.x,fy(rd.f)+1.5,rd.y],[rd.x,hr,rd.y],[E.x,hr,rd.y],[E.x,hr,E.y]],0x222222,0.35)}})});
  {const sp=supPts(p);if(sp){const y=fy(sp.f)+1.5;const pts=[[sp.a[0],y,sp.a[1]],[sp.b[0],y,sp.a[1]],[sp.b[0],y,sp.b[1]],[sp.c[0],y,sp.c[1]]];for(let k=0;k<3;k++){const A=new T.Vector3(...pts[k]),B=new T.Vector3(...pts[k+1]);const L=A.distanceTo(B);if(L<0.01)continue;const cy=new T.Mesh(new T.CylinderGeometry(0.045,0.045,L,8),new T.MeshLambertMaterial({color:0x111111}));cy.position.copy(A.clone().add(B).multiplyScalar(0.5));cy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.clone().sub(A).normalize());sc.add(cy)}
   const S=supOf(p);label(S.len>0?`ввод с улицы ${S.len} м`:'ввод: укажи длину',sp.c[0],y+0.3,sp.c[1],0.3,S.len>0?'#111':'#d63c31')}}
  const rd=p.rd;const rb=new T.Mesh(new T.BoxGeometry(0.5,0.6,0.15),new T.MeshLambertMaterial({color:0x222222}));rb.position.set(rd.x,fy(rd.f)+1.5,rd.y);sc.add(rb);label('RD',rd.x,fy(rd.f)+2.0,rd.y,0.35,'#000');
@@ -985,6 +985,7 @@ The file contains ONLY one JSON object (no comments) in exactly this format:
  "board":{"floor":0,"room":"1.05 Chodba","x":0.3,"y":0.2}}
 Rules:
 - Units: metres. Plan seen from above: x to the right, y downwards, origin = top-left corner of the whole floor.
+- Rooms: create ONLY rooms that really exist on the drawing (walls + room label/number). Never invent rooms. Read the room labels (e.g. "WC", "ŠATNA", "KANCELÁŘ", "SKLAD", "CHODBA", "KUCHYNĚ", "C.01 ... 266,56 m²") and use them as names. If the drawing is a VZT/HVAC, plumbing or other trade drawing, ignore the ducts/pipes and read the grey architectural background underneath. Several toilet bowls in one walled room = ONE room. Check: the sum of room areas must match the areas written on the plan (±10 %); if not, fix the rooms. If something is unreadable, leave it out rather than guess.
 - Room x,y = its top-left corner on the floor; w = size along x, l = size along y. Rooms are rectangles: split L-shaped rooms into rectangles. Take real dimensions from the plan (use the drawing scale / dimension lines / areas m²).
 - Device x,y are relative to the room's top-left corner; wall devices (sockets, switches) lie on the wall line (x=0, x=w, y=0 or y=l).
 - Door/window "wall": top|right|bottom|left; "offset" = distance from the room's top-left corner along that wall (along x for top/bottom, along y for left/right).
